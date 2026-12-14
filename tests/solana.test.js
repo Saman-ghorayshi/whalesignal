@@ -80,3 +80,29 @@ test("parseSolanaTx skips self-transfers", () => {
   // from == to, filtered
   assert.equal(out.length, 0);
 });
+
+test("parseSolanaTx detects USDC transfer to brand-new recipient ATA and drained sender ATA", () => {
+  const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const tx = {
+    meta: {
+      err: null,
+      preBalances: [1_000_000_000, 1_000_000_000],
+      postBalances: [999_000_000, 1_000_000_000],
+      preTokenBalances: [
+        // Sender drained & closed ATA (absent from postTokenBalances)
+        { accountIndex: 2, mint: USDC_MINT, owner: ALICE, uiTokenAmount: { uiAmount: 750_000 } },
+      ],
+      postTokenBalances: [
+        // Brand-new recipient ATA (absent from preTokenBalances)
+        { accountIndex: 3, mint: USDC_MINT, owner: BOB, uiTokenAmount: { uiAmount: 750_000 } },
+      ],
+    },
+    transaction: { message: { accountKeys: [ALICE, BOB, "t1", "t2"] } },
+  };
+  const out = parseSolanaTx(tx, 150);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].symbol, "USDC");
+  assert.equal(out[0].amount, 750_000);
+  assert.equal(out[0].from_address, ALICE);
+  assert.equal(out[0].to_address, BOB);
+});

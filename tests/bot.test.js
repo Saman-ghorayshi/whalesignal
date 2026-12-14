@@ -486,7 +486,7 @@ test("formatAlert renders the canonical phase-1 alert block", () => {
   assert.match(out, /\$16\.75M → exchange \(likely sell\)/);
   // body
   assert.match(out, /250 WBTC \(\$16\.75M\)/);
-  assert.match(out, /📍 eth → 0x28c6\.\.\.23e4/i);
+  assert.match(out, /📍 0x0001\.\.\.0001 → 0x28c6\.\.\.23e4/i);
   assert.match(out, /🧱 Block 20000000/);
   // AI section
   assert.match(out, /🧠 AI Analysis:/);
@@ -506,6 +506,27 @@ test("formatAlert uses mempool.space URL for BTC (blockchain.com/tx 404s)", () =
   const out = formatAlert(btcWhale, ANALYSIS, MARKET);
   assert.match(out, /mempool\.space\/tx\/0xabc123def4567890abcdef/);
   assert.match(out, /📡 SONAR PING — BTC/);
+});
+
+test("formatAlert renders wallet labels and routes all 6 chains to real explorers", () => {
+  const labeled = {
+    ...WHALE,
+    to_address: "0x28c6c06298d514db089934071355e5743bf21d60",
+    to_label: "Binance: Hot Wallet 14",
+  };
+  const outEth = formatAlert(labeled, ANALYSIS, MARKET);
+  assert.match(outEth, /📍 0x0001\.\.\.0001 → Binance: Hot Wallet 14 \(0x28c6\.\.\.1d60\)/i);
+
+  const cases = [
+    ["bsc", /bscscan\.com\/tx\//],
+    ["base", /basescan\.org\/tx\//],
+    ["tron", /tronscan\.org\/#\/transaction\//],
+    ["solana", /solscan\.io\/tx\//],
+  ];
+  for (const [chain, pattern] of cases) {
+    const out = formatAlert({ ...WHALE, chain }, ANALYSIS, MARKET);
+    assert.match(out, pattern, `expected real explorer for ${chain}`);
+  }
 });
 
 test("formatAlert sanitizes LLM text: strips control chars, caps length", () => {

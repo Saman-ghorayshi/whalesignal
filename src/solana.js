@@ -116,17 +116,19 @@ export function parseSolanaTx(tx, solPrice) {
   }
   for (const b of postT) {
     if (b.mint === USDC_MINT) {
-      const e = byAcct.get(b.accountIndex) || { pre: 0 };
+      const e = byAcct.get(b.accountIndex) || { pre: 0, owner: b.owner };
       e.post = Number(b.uiTokenAmount?.uiAmount || 0);
+      if (!e.owner && b.owner) e.owner = b.owner;
       byAcct.set(b.accountIndex, e);
     }
   }
   for (const [, e] of byAcct) {
-    const delta = (e.post ?? e.pre) - e.pre;
+    // If an account was present in preT and closed/drained (absent from postT), post balance is 0.
+    const delta = (e.post ?? 0) - e.pre;
     if (delta < 0 && Math.abs(delta) >= MIN_USDC_USD) {
       let toOwner = "";
       for (const [, o] of byAcct) {
-        const d = (o.post ?? o.pre) - o.pre;
+        const d = (o.post ?? 0) - o.pre;
         if (d > 0 && Math.abs(d + delta) < 1) { toOwner = o.owner || ""; break; }
       }
       out.push({

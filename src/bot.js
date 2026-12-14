@@ -190,17 +190,26 @@ export async function fireGitHubDispatch(env, alertJSON) {
  * @param {object|null} market — KV market_cache (for the footer)
  * @param {object} opts — { explorerBase: 'https://etherscan.io/tx/' | 'https://blockchain.com/tx/' }
  */
+const EXPLORER_BY_CHAIN = {
+  btc: "https://mempool.space/tx/",
+  eth: "https://etherscan.io/tx/",
+  bsc: "https://bscscan.com/tx/",
+  base: "https://basescan.org/tx/",
+  tron: "https://tronscan.org/#/transaction/",
+  solana: "https://solscan.io/tx/",
+};
+
 export function formatAlert(whale, analysis, market, opts = {}) {
   const chain = whale.chain?.toUpperCase() || "?";
   const usd = fmtUSD(whale.usd_value);
   const amtStr = `${(+whale.amount).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${whale.symbol}`;
   const fromShort = shortAddr(whale.from_address);
   const toShort = shortAddr(whale.to_address);
+  const fromDisplay = whale.from_label ? `${whale.from_label} (${fromShort})` : (fromShort || whale.chain || "?");
+  const toDisplay = whale.to_label ? `${whale.to_label} (${toShort})` : (toShort || "?");
 
-  // BT12: blockchain.com/tx/<hash> does not resolve — use mempool.space.
-  const explorerBase = opts.explorerBase || (whale.chain === "btc"
-    ? "https://mempool.space/tx/"
-    : "https://etherscan.io/tx/");
+  // BT12 + multi-chain fix: route every supported chain to its real block explorer.
+  const explorerBase = opts.explorerBase || EXPLORER_BY_CHAIN[String(whale.chain || "").toLowerCase()] || "https://etherscan.io/tx/";
   const explorerLink = `${explorerBase}${whale.tx_hash}`;
 
   // Transparency: mark rule-based fallback analyses so users know
@@ -252,7 +261,7 @@ export function formatAlert(whale, analysis, market, opts = {}) {
   }
   lines.push("");
   lines.push(`💰 ${amtStr} (${usd})`);
-  lines.push(`📍 ${whale.chain} → ${toShort}`);
+  lines.push(`📍 ${fromDisplay} → ${toDisplay}`);
   if (whale.block_number) lines.push(`🧱 Block ${whale.block_number.toString()}`);
   lines.push("");
   if (headline || interpretation) {
@@ -1293,12 +1302,15 @@ async function postPublicAlert(env, whaleId, chartUrl = null) {
     return;
   }
 
-  // Load whale + analysis (incl. whale-intelligence fields)
+  // Load whale + analysis (incl. whale-intelligence fields + known wallet labels)
   const whale = await env.DB.prepare(
     `SELECT w.*, a.headline, a.interpretation, a.signal, a.confidence, a.related_factor,
             a.motive, a.motive_confidence, a.catalyst_title, a.catalyst_url, a.ta_summary,
-            a.causal_chain, a.regime
+            a.causal_chain, a.regime,
+            wf.label AS from_label, wt.label AS to_label
      FROM whales w LEFT JOIN analysis a ON a.whale_id = w.id
+     LEFT JOIN wallets wf ON LOWER(wf.address) = LOWER(w.from_address) AND wf.chain = w.chain
+     LEFT JOIN wallets wt ON LOWER(wt.address) = LOWER(w.to_address) AND wt.chain = w.chain
      WHERE w.id = ?`
   ).bind(whaleId).first();
   if (!whale) throw new Error(`whale ${whaleId} not found`);

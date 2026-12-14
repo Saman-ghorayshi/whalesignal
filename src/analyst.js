@@ -123,6 +123,15 @@ export function shouldBroadcast(whale, parsed) {
   if (!whale || !parsed) return false;
   if (whale.tx_type === "exchange_internal") return false;
   if (parsed.signal === "neutral" && (whale.usd_value ?? 0) < 25_000_000) return false;
+  // Suppress low-confidence unlabeled wallet-to-wallet noise under $2M
+  if (
+    whale.tx_type === "wallet_to_wallet" &&
+    (whale.usd_value ?? 0) < 2_000_000 &&
+    parsed.confidence != null &&
+    Number(parsed.confidence) < 0.65
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -167,6 +176,24 @@ export function applySemanticGuards(parsed, whale, evidence) {
   const facts = typeof evidence === "number" ? evidence : countEvidence(evidence || {});
   if (out.confidence > 0.7 && facts < 3) {
     out.confidence = 0.7;
+  }
+
+  // Deterministic anti-hallucination guard: if the LLM mentions a numeric
+  // quantity of whale.symbol in the headline that diverges >5% from the true
+  // on-chain whale.amount (e.g. "6,336 ETH" on a 736 ETH tx), normalize it
+  // back to the exact on-chain amount.
+  const trueAmt = Number(whale?.amount);
+  const sym = String(whale?.symbol || "").trim();
+  if (Number.isFinite(trueAmt) && trueAmt > 0 && sym) {
+    const escapedSym = sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const amtRe = new RegExp(`(?<!\\$)\\b(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)\\s*(${escapedSym})\\b`, "gi");
+    const exactFmt = trueAmt.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    out.headline = out.headline.replace(amtRe, (match, numStr, symFound) => {
+      const parsedNum = Number(numStr.replace(/,/g, ""));
+      if (!Number.isFinite(parsedNum) || parsedNum <= 0) return match;
+      const relErr = Math.abs(parsedNum - trueAmt) / trueAmt;
+      return relErr > 0.05 ? `${exactFmt} ${symFound}` : match;
+    });
   }
   return out;
 }

@@ -183,6 +183,29 @@ test("shouldBroadcast is one gate for both paths (F1)", async () => {
   assert.equal(shouldBroadcast(w("exchange_inflow", 1_000_000), { signal: "bearish" }), true);
   assert.equal(shouldBroadcast(w("exchange_outflow", 1_000_000), { signal: "bullish" }), true);
   assert.equal(shouldBroadcast(w("exchange_inflow", 1_000_000), null), false);
+  assert.equal(shouldBroadcast(w("wallet_to_wallet", 800_000), { signal: "bullish", confidence: 0.55 }), false);
+  assert.equal(shouldBroadcast(w("wallet_to_wallet", 800_000), { signal: "bullish", confidence: 0.72 }), true);
+  assert.equal(shouldBroadcast(w("wallet_to_wallet", 3_500_000), { signal: "bullish", confidence: 0.55 }), true);
+});
+
+test("applySemanticGuards repairs hallucinated token amounts in headline", async () => {
+  const { applySemanticGuards } = await import("../src/analyst.js");
+  const hallucinated = {
+    headline: "6,336 ETH moved in sudden whale transfer ($1.5M)",
+    interpretation: "Large wallet transfer observed.",
+    signal: "bearish",
+    confidence: 0.7,
+    related_factor: "transfer",
+  };
+  const fixed = applySemanticGuards(hallucinated, { tx_type: "wallet_to_wallet", amount: 736, symbol: "ETH" }, 3);
+  assert.equal(fixed.headline, "736 ETH moved in sudden whale transfer ($1.5M)");
+
+  const accurate = applySemanticGuards(
+    { ...hallucinated, headline: "736.5 ETH moved to Binance" },
+    { tx_type: "exchange_inflow", amount: 736, symbol: "ETH" },
+    3
+  );
+  assert.equal(accurate.headline, "736.5 ETH moved to Binance");
 });
 
 test("applySemanticGuards downgrades contradictions and caps by evidence (B2)", async () => {

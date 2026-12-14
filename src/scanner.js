@@ -1395,6 +1395,8 @@ export default {
       market = {
         btc: { price: 80_000, change_24h: 0 },
         eth: { price: 2_400, change_24h: 0 },
+        bnb: { price: 600, change_24h: 0 },
+        sol: { price: 150, change_24h: 0 },
         usdt: { price: 1, change_24h: 0 },
         usdc: { price: 1, change_24h: 0 },
         wbtc: { price: 80_000, change_24h: 0 },
