@@ -32,7 +32,7 @@
 //   MIN_USD  — string, overrides default 500000
 //   MAX_BLOCKS — string, overrides default 2
 
-import { fetchJSON, classifyTx, usdValue, buildWalletMap, labelFor, isD1LockedError, noteD1Lock, isD1SafeMode } from "./worker-utils.js";
+import { fetchJSON, classifyTx, usdValue, buildWalletMap, labelFor, isD1LockedError, noteD1Lock, isD1SafeMode, tronHexToBase58 } from "./worker-utils.js";
 import { scanSolana } from "./solana.js";
 
 // consts (also overrideable via env)
@@ -700,10 +700,14 @@ async function fetchWithFailover(rpcs, payload, timeoutMs = 8000) {
   throw lastErr || new Error("all RPCs failed");
 }
 
+const ETH_RPCS = [
+  "https://ethereum-rpc.publicnode.com",
+  "https://eth.drpc.org",
+];
 const BASE_RPCS = [
   "https://mainnet.base.org",
   "https://base.publicnode.com",
-  "https://1rpc.io/base",
+  "https://base-rpc.publicnode.com",
 ];
 const BSC_RPCS = [
   "https://bsc-dataseed.binance.org",
@@ -738,14 +742,22 @@ export async function fetchLatestBlockHeight(env, chain) {
   }
   if (chain === "eth") {
     const key = env.ETHSCAN_KEY ? `&apikey=${env.ETHSCAN_KEY}` : "";
-    const j = await fetchJSON(
-      `https://api.etherscan.io/v2/api?chainid=1&module=proxy&action=eth_blockNumber${key}`
-    );
-    const h = parseInt(j?.result, 16);
-    if (!Number.isFinite(h) || h <= 0) {
+    try {
+      const j = await fetchJSON(
+        `https://api.etherscan.io/v2/api?chainid=1&module=proxy&action=eth_blockNumber${key}`
+      );
+      const h = parseInt(j?.result, 16);
+      if (Number.isFinite(h) && h > 0) return h;
       throw new Error(`eth_blockNumber returned garbage: ${String(j?.result).slice(0, 120)}`);
+    } catch (e) {
+      try {
+        const j = await fetchWithFailover(ETH_RPCS,
+          { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] });
+        const h = parseInt(j?.result, 16);
+        if (Number.isFinite(h) && h > 0) return h;
+      } catch {}
+      throw e;
     }
-    return h;
   }
   if (chain === "base") {
     // Etherscan V2 free doesn't cover Base — use public Base RPC with failover
@@ -846,10 +858,21 @@ export async function fetchBlock(chain, blockNum, env, opts = {}) {
     const key = env.ETHSCAN_KEY ? `&apikey=${env.ETHSCAN_KEY}` : "";
     const hex = "0x" + Number(blockNum).toString(16);
     if (!takeSubrequest(budget)) throw new Error("subrequest budget exhausted");
-    const j = await fetchJSON(
-      `https://api.etherscan.io/v2/api?chainid=1&module=proxy&action=eth_getBlockByNumber&tag=${hex}&boolean=true${key}`
-    );
-    const block = j.result;
+    let block = null;
+    try {
+      const j = await fetchJSON(
+        `https://api.etherscan.io/v2/api?chainid=1&module=proxy&action=eth_getBlockByNumber&tag=${hex}&boolean=true${key}`
+      );
+      if (j?.result && typeof j.result === "object") block = j.result;
+    } catch (e) {
+      console.warn(`[scanner:eth] etherscan block ${blockNum} failed, trying public RPC:`, e.message);
+    }
+    if (!block) {
+      const j = await fetchWithFailover(ETH_RPCS,
+        { jsonrpc: "2.0", id: 1, method: "eth_getBlockByNumber", params: [hex, true] });
+      block = j?.result;
+    }
+    if (!block) throw new Error(`eth block ${blockNum} not found`);
     block.txComplete = true;
     block.nextTxIndex = 0;
     return block;
@@ -919,9 +942,17 @@ export async function fetchERC20Logs(blockNum, env, budget = null, chain = "eth"
         `&address=${contract}&topic0=${TRANSFER_TOPIC}${key}`;
       try {
         logsJson = await fetchJSON(url, { timeoutMs: 12000 });
+        if (!Array.isArray(logsJson?.result)) throw new Error("etherscan getLogs non-array result");
       } catch (e) {
-        console.warn(`erc20 logs fetch failed for ${contract}:`, e.message);
-        continue;
+        try {
+          logsJson = await fetchWithFailover(ETH_RPCS, {
+            jsonrpc: "2.0", id: 1, method: "eth_getLogs",
+            params: [{ fromBlock, toBlock, address: contract, topics: [TRANSFER_TOPIC] }],
+          });
+        } catch (e2) {
+          console.warn(`erc20 logs fetch failed for ${contract}:`, e2.message);
+          continue;
+        }
       }
     }
     try {
@@ -952,18 +983,18 @@ export async function refreshMarketCache(env) {
   let solPrice = prevCache?.sol?.price ?? null;
   let solChange = prevCache?.sol?.change_24h ?? null;
 
-  // 1. Primary: Coinbase spot (reliable from Cloudflare datacenter IPs, no rate limits)
+  // 1. Primary: Coinbase spot (use allSettled so one missing pair never drops the rest)
   try {
-    const [btcRes, ethRes, bnbRes, solRes] = await Promise.all([
+    const [btcR, ethR, bnbR, solR] = await Promise.allSettled([
       fetchJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot", { timeoutMs: 4000 }),
       fetchJSON("https://api.coinbase.com/v2/prices/ETH-USD/spot", { timeoutMs: 4000 }),
       fetchJSON("https://api.coinbase.com/v2/prices/BNB-USD/spot", { timeoutMs: 4000 }),
       fetchJSON("https://api.coinbase.com/v2/prices/SOL-USD/spot", { timeoutMs: 4000 }),
     ]);
-    const bp = parseFloat(btcRes?.data?.amount);
-    const ep = parseFloat(ethRes?.data?.amount);
-    const np = parseFloat(bnbRes?.data?.amount);
-    const sp = parseFloat(solRes?.data?.amount);
+    const bp = btcR.status === "fulfilled" ? parseFloat(btcR.value?.data?.amount) : NaN;
+    const ep = ethR.status === "fulfilled" ? parseFloat(ethR.value?.data?.amount) : NaN;
+    const np = bnbR.status === "fulfilled" ? parseFloat(bnbR.value?.data?.amount) : NaN;
+    const sp = solR.status === "fulfilled" ? parseFloat(solR.value?.data?.amount) : NaN;
     if (Number.isFinite(bp) && bp > 0) btcPrice = bp;
     if (Number.isFinite(ep) && ep > 0) ethPrice = ep;
     if (Number.isFinite(np) && np > 0) bnbPrice = np;
@@ -972,10 +1003,10 @@ export async function refreshMarketCache(env) {
     console.warn("[scanner] coinbase spot fetch failed:", e.message);
   }
 
-  // 2. Secondary: CoinGecko (also provides 24h change)
+  // 2. Secondary: CoinGecko (includes solana + provides 24h change)
   try {
     const cgUrl =
-      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin&vs_currencies=usd&include_24hr_change=true";
+      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana&vs_currencies=usd&include_24hr_change=true";
     const cg = await fetchJSON(cgUrl, {
       timeoutMs: 5000,
       headers: { "User-Agent": "WhaleSignal/1.0 (price monitor; contact: github.com/saman-ghorayshi/whalesignal)" },
@@ -983,33 +1014,40 @@ export async function refreshMarketCache(env) {
     const bp = (cg?.bitcoin || cg?.prices?.bitcoin)?.usd;
     const ep = (cg?.ethereum || cg?.prices?.ethereum)?.usd;
     const np = (cg?.binancecoin || cg?.prices?.binancecoin)?.usd;
+    const sp = (cg?.solana || cg?.prices?.solana)?.usd;
     const bc = (cg?.bitcoin || cg?.prices?.bitcoin)?.usd_24h_change;
     const ec = (cg?.ethereum || cg?.prices?.ethereum)?.usd_24h_change;
     const nc = (cg?.binancecoin || cg?.prices?.binancecoin)?.usd_24h_change;
+    const sc = (cg?.solana || cg?.prices?.solana)?.usd_24h_change;
     if ((btcPrice == null || !Number.isFinite(btcPrice)) && Number.isFinite(bp)) btcPrice = bp;
     if ((ethPrice == null || !Number.isFinite(ethPrice)) && Number.isFinite(ep)) ethPrice = ep;
     if ((bnbPrice == null || !Number.isFinite(bnbPrice)) && Number.isFinite(np)) bnbPrice = np;
+    if ((solPrice == null || !Number.isFinite(solPrice)) && Number.isFinite(sp)) solPrice = sp;
     if (Number.isFinite(bc)) btcChange = bc;
     if (Number.isFinite(ec)) ethChange = ec;
     if (Number.isFinite(nc)) bnbChange = nc;
+    if (Number.isFinite(sc)) solChange = sc;
   } catch (e) {
     console.warn("[scanner] coingecko fetch failed:", e.message);
   }
 
-  // 3. Tertiary: MEXC fallback spot ticker
-  if (btcPrice == null || ethPrice == null || bnbPrice == null) {
+  // 3. Tertiary: MEXC fallback spot ticker (includes SOLUSDT)
+  if (btcPrice == null || ethPrice == null || bnbPrice == null || solPrice == null) {
     try {
-      const [mexcBtc, mexcEth, mexcBnb] = await Promise.all([
+      const [mexcBtc, mexcEth, mexcBnb, mexcSol] = await Promise.allSettled([
         fetchJSON("https://api.mexc.com/api/v3/ticker/price?symbol=BTCUSDT", { timeoutMs: 4000 }),
         fetchJSON("https://api.mexc.com/api/v3/ticker/price?symbol=ETHUSDT", { timeoutMs: 4000 }),
         fetchJSON("https://api.mexc.com/api/v3/ticker/price?symbol=BNBUSDT", { timeoutMs: 4000 }),
+        fetchJSON("https://api.mexc.com/api/v3/ticker/price?symbol=SOLUSDT", { timeoutMs: 4000 }),
       ]);
-      const bp = parseFloat(mexcBtc?.price);
-      const ep = parseFloat(mexcEth?.price);
-      const np = parseFloat(mexcBnb?.price);
+      const bp = mexcBtc.status === "fulfilled" ? parseFloat(mexcBtc.value?.price) : NaN;
+      const ep = mexcEth.status === "fulfilled" ? parseFloat(mexcEth.value?.price) : NaN;
+      const np = mexcBnb.status === "fulfilled" ? parseFloat(mexcBnb.value?.price) : NaN;
+      const sp = mexcSol.status === "fulfilled" ? parseFloat(mexcSol.value?.price) : NaN;
       if (btcPrice == null && Number.isFinite(bp)) btcPrice = bp;
       if (ethPrice == null && Number.isFinite(ep)) ethPrice = ep;
       if (bnbPrice == null && Number.isFinite(np)) bnbPrice = np;
+      if (solPrice == null && Number.isFinite(sp)) solPrice = sp;
     } catch (e) {
       console.warn("[scanner] mexc fallback fetch failed:", e.message);
     }
@@ -1019,9 +1057,11 @@ export async function refreshMarketCache(env) {
   if (btcPrice == null || !Number.isFinite(btcPrice)) btcPrice = 80_000;
   if (ethPrice == null || !Number.isFinite(ethPrice)) ethPrice = 2_400;
   if (bnbPrice == null || !Number.isFinite(bnbPrice)) bnbPrice = 570;
+  if (solPrice == null || !Number.isFinite(solPrice)) solPrice = 150;
   if (btcChange == null || !Number.isFinite(btcChange)) btcChange = 0;
   if (ethChange == null || !Number.isFinite(ethChange)) ethChange = 0;
   if (bnbChange == null || !Number.isFinite(bnbChange)) bnbChange = 0;
+  if (solChange == null || !Number.isFinite(solChange)) solChange = 0;
 
   // Fear & Greed index
   let fg = null;
@@ -1241,7 +1281,7 @@ const TRON_USDT_DECIMALS = 6;
 export async function fetchTronEvents(sinceMs, limit = 200) {
   const url =
     `https://api.trongrid.io/v1/contracts/${TRON_USDT_CONTRACT}/events` +
-    `?event_name=Transfer&limit=${limit}&order_by=block_timestamp,desc` +
+    `?event_name=Transfer&only_confirmed=true&limit=${limit}&order_by=block_timestamp,desc` +
     `&min_block_timestamp=${sinceMs}`;
   const j = await fetchJSON(url, { timeoutMs: 10000 });
   if (!j || j.success !== true || !Array.isArray(j.data)) {
@@ -1254,14 +1294,16 @@ export async function fetchTronEvents(sinceMs, limit = 200) {
 export function extractCandidatesTRON(events) {
   const out = [];
   for (const e of events || []) {
+    if (e?._unconfirmed) continue;
     const r = e.result || {};
     const raw = r.value;
     if (raw == null) continue;
     const amount = Number(raw) / 10 ** TRON_USDT_DECIMALS;
     if (!Number.isFinite(amount) || amount <= 0) continue;
-    // TRON addresses are base58check case-SENSITIVE — never lowercase
-    const from = String(r.from || "");
-    const to = String(r.to || "");
+    // TronGrid returns 0x... EVM hex addresses; convert to canonical Base58Check ("T...")
+    // so wallet labels and Tether Treasury mint detection match.
+    const from = tronHexToBase58(r.from || "");
+    const to = tronHexToBase58(r.to || "");
     if (!from || !to) continue;
     out.push({
       chain: "tron",

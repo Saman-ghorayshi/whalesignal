@@ -434,11 +434,15 @@ export async function fetchHandler(request, env, ctx) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const rl = await checkRateLimit(env, `http:/stats:${ip}`, 30, 60);
     if (rl.limited) return rateLimited();
-    // D1 safe mode: serve stale cache instead of hammering a locked DB.
+    // D1 safe mode: serve stale cache payload cleanly instead of hammering a locked DB.
     if (await isD1SafeMode(env)) {
       try {
         const cached = await env.KV.get("stats_cache");
-        if (cached) return jsonResponse({ ...JSON.parse(cached), stale: true });
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          const payload = parsed?.payload || parsed;
+          return jsonResponse({ ...payload, stale: true });
+        }
       } catch {}
       return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
     }
@@ -458,8 +462,9 @@ export async function fetchHandler(request, env, ctx) {
       let market = null;
       try { market = JSON.parse(await env.KV.get("market_cache") || "null"); } catch {}
       const payload = renderStatsJSON(stats, bySymbol, hourly, market);
-      // Cache for 5 min so dashboard polls don't burn D1.
-      try { await env.KV.put("stats_cache", JSON.stringify({ cached_at: Date.now(), payload }), { expirationTtl: 360 }); } catch {}
+      // Keep cached payload in KV for 24h so 6h D1 safe-mode can serve stale data
+      // cleanly; fresh reads still revalidate after 5 min via cached_at.
+      try { await env.KV.put("stats_cache", JSON.stringify({ cached_at: Date.now(), payload }), { expirationTtl: 86400 }); } catch {}
       // BT11: use the shared helper so CORS/Cache-Control can't drift.
       return jsonResponse(payload, 200, { "Cache-Control": "public, max-age=60" });
     } catch (e) {
