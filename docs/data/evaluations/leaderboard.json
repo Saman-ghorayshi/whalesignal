@@ -1,38 +1,38 @@
 {
-  "updated_at": 1797487679331,
-  "total": 19,
+  "updated_at": 1797570479038,
+  "total": 11,
   "by_horizon": {
     "1h": {
-      "n": 19,
-      "hits": 7,
-      "acc": 0.467
+      "n": 11,
+      "hits": 4,
+      "acc": 0.364
     },
     "6h": {
-      "n": 19,
+      "n": 11,
       "hits": 1,
       "acc": 0.2
     },
     "24h": {
-      "n": 19,
-      "hits": 4,
-      "acc": 0.667
+      "n": 11,
+      "hits": 2,
+      "acc": 1
     }
   },
   "by_motive": {
-    "cold_storage": {
-      "n": 7,
-      "hits": 0,
-      "acc": 0
-    },
-    "distribution": {
-      "n": 10,
-      "hits": 7,
-      "acc": 0.7
-    },
     "otc_deal": {
       "n": 4,
       "hits": 4,
       "acc": 1
+    },
+    "distribution": {
+      "n": 5,
+      "hits": 2,
+      "acc": 0.4
+    },
+    "cold_storage": {
+      "n": 4,
+      "hits": 0,
+      "acc": 0
     },
     "dry_powder": {
       "n": 3,
@@ -47,9 +47,9 @@
   },
   "by_confidence": {
     "high": {
-      "n": 26,
-      "hits": 12,
-      "acc": 0.462
+      "n": 18,
+      "hits": 7,
+      "acc": 0.389
     },
     "mid": {
       "n": 0,
@@ -63,54 +63,6 @@
     }
   },
   "recent": [
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "flat",
-      "ret": 0.34
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.34
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.34
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.34
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "miss",
-      "ret": -1.95
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "miss",
-      "ret": -1.95
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "hit",
-      "ret": -1.95
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "hit",
-      "ret": -1.95
-    },
     {
       "signal": "bearish",
       "motive": "otc_deal",
