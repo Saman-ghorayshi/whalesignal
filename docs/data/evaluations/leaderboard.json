@@ -1,5 +1,5 @@
 {
-  "updated_at": 1797739678703,
+  "updated_at": 1797833278981,
   "total": 10,
   "by_horizon": {
     "1h": {
@@ -13,7 +13,7 @@
       "acc": 0.25
     },
     "24h": {
-      "n": 9,
+      "n": 10,
       "hits": 0,
       "acc": null
     }
@@ -116,6 +116,12 @@
       "motive": "accumulation",
       "o": "flat",
       "ret": 0.57
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -1.25
     }
   ]
 }

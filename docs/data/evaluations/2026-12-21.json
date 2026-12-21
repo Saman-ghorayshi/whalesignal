@@ -1,0 +1,127 @@
+{
+  "updated_at": 1797833278981,
+  "total": 10,
+  "by_horizon": {
+    "1h": {
+      "n": 10,
+      "hits": 3,
+      "acc": 0.333
+    },
+    "6h": {
+      "n": 10,
+      "hits": 1,
+      "acc": 0.25
+    },
+    "24h": {
+      "n": 10,
+      "hits": 0,
+      "acc": null
+    }
+  },
+  "by_motive": {
+    "otc_deal": {
+      "n": 2,
+      "hits": 2,
+      "acc": 1
+    },
+    "cold_storage": {
+      "n": 4,
+      "hits": 0,
+      "acc": 0
+    },
+    "distribution": {
+      "n": 2,
+      "hits": 1,
+      "acc": 0.5
+    },
+    "dry_powder": {
+      "n": 3,
+      "hits": 0,
+      "acc": 0
+    },
+    "accumulation": {
+      "n": 2,
+      "hits": 1,
+      "acc": 0.5
+    }
+  },
+  "by_confidence": {
+    "high": {
+      "n": 13,
+      "hits": 4,
+      "acc": 0.308
+    },
+    "mid": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    },
+    "low": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    }
+  },
+  "recent": [
+    {
+      "signal": "bearish",
+      "motive": "otc_deal",
+      "o": "flat",
+      "ret": -1.31
+    },
+    {
+      "signal": "bullish",
+      "motive": "cold_storage",
+      "o": "flat",
+      "ret": -0.57
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -0.59
+    },
+    {
+      "signal": "bullish",
+      "motive": "cold_storage",
+      "o": "flat",
+      "ret": -1.02
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bullish",
+      "motive": "accumulation",
+      "o": "flat",
+      "ret": 0.57
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -1.25
+    }
+  ]
+}
