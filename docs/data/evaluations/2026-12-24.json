@@ -1,0 +1,128 @@
+{
+  "updated_at": 1798092479460,
+  "total": 11,
+  "by_horizon": {
+    "1h": {
+      "n": 11,
+      "hits": 2,
+      "acc": 0.222
+    },
+    "6h": {
+      "n": 11,
+      "hits": 1,
+      "acc": 0.25
+    },
+    "24h": {
+      "n": 11,
+      "hits": 1,
+      "acc": 1
+    }
+  },
+  "by_motive": {
+    "cold_storage": {
+      "n": 4,
+      "hits": 0,
+      "acc": 0
+    },
+    "distribution": {
+      "n": 5,
+      "hits": 3,
+      "acc": 0.6
+    },
+    "dry_powder": {
+      "n": 3,
+      "hits": 0,
+      "acc": 0
+    },
+    "accumulation": {
+      "n": 2,
+      "hits": 1,
+      "acc": 0.5
+    }
+  },
+  "by_confidence": {
+    "high": {
+      "n": 14,
+      "hits": 4,
+      "acc": 0.286
+    },
+    "mid": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    },
+    "low": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    }
+  },
+  "recent": [
+    {
+      "signal": "bullish",
+      "motive": "cold_storage",
+      "o": "flat",
+      "ret": -0.57
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -0.59
+    },
+    {
+      "signal": "bullish",
+      "motive": "cold_storage",
+      "o": "flat",
+      "ret": -1.02
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": 0.95
+    },
+    {
+      "signal": "bullish",
+      "motive": "accumulation",
+      "o": "flat",
+      "ret": 0.57
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -1.25
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -1.82
+    },
+    {
+      "signal": "bullish",
+      "motive": "cold_storage",
+      "o": "flat",
+      "ret": 0.94
+    }
+  ]
+}
