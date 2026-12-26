@@ -831,6 +831,7 @@ async function getWhale(env, whaleId) {
 
 /** Get the last 5 whale txs sent from this address on the same chain. */
 async function getWalletHistory(env, address, chain, excludeId) {
+  if (!address || String(address).trim().length < 6) return [];
   const { results } = await env.DB.prepare(
     "SELECT chain, tx_hash, from_address, to_address, amount, symbol, usd_value, tx_type, detected_at FROM whales WHERE from_address = ? AND chain = ? AND id != ? ORDER BY detected_at DESC LIMIT 5"
   ).bind(address, chain, excludeId).all();
@@ -839,16 +840,19 @@ async function getWalletHistory(env, address, chain, excludeId) {
 
 /** Load labels for the from+to addresses of the whale. */
 async function labelPair(env, fromAddr, toAddr) {
+  const fRaw = String(fromAddr || "").trim();
+  const tRaw = String(toAddr || "").trim();
+  if (!fRaw && !tRaw) return { fromLabel: null, toLabel: null, fromType: null, toType: null };
   const { results } = await env.DB.prepare(
     "SELECT address, label, type FROM wallets WHERE lower(address) IN (?, ?)"
-  ).bind(String(fromAddr).toLowerCase(), String(toAddr).toLowerCase()).all();
+  ).bind(fRaw.toLowerCase(), tRaw.toLowerCase()).all();
   const map = new Map();
   for (const r of results || []) map.set(String(r.address).toLowerCase(), r);
   return {
-    fromLabel: map.get(String(fromAddr).toLowerCase())?.label || null,
-    toLabel: map.get(String(toAddr).toLowerCase())?.label || null,
-    fromType: map.get(String(fromAddr).toLowerCase())?.type || null,
-    toType: map.get(String(toAddr).toLowerCase())?.type || null,
+    fromLabel: fRaw ? (map.get(fRaw.toLowerCase())?.label || null) : null,
+    toLabel: tRaw ? (map.get(tRaw.toLowerCase())?.label || null) : null,
+    fromType: fRaw ? (map.get(fRaw.toLowerCase())?.type || null) : null,
+    toType: tRaw ? (map.get(tRaw.toLowerCase())?.type || null) : null,
   };
 }
 
@@ -1148,12 +1152,12 @@ export async function analyzeOne(env, msg) {
       // Pro chart: events from causal chain (world → market → whale)
       const chartEvents = [];
       try {
-        const chain = meta?.causal_chain ? JSON.parse(meta.causal_chain) : null;
-        const evts = chain?.events || [];
+        const parsedChain = aiMeta?.causal_chain ? JSON.parse(aiMeta.causal_chain) : chain;
+        const evts = Array.isArray(parsedChain) ? parsedChain : (parsedChain?.events || []);
         for (const e of evts.slice(0, 3)) {
-          if (e.t && e.label) {
-            const emoji = e.type === "news" ? "📰" : e.type === "sentiment" ? "📊" : e.type === "market" ? "📈" : "🌍";
-            chartEvents.push({ t: e.t, label: e.label.slice(0, 10), emoji });
+          if (e.t && (e.label || e.text)) {
+            const emoji = e.icon || (e.type === "news" ? "📰" : e.type === "sentiment" ? "📊" : e.type === "market" ? "📈" : "🌍");
+            chartEvents.push({ t: e.t, label: String(e.label || e.text).slice(0, 10), emoji });
           }
         }
       } catch {}

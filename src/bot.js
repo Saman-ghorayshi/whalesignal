@@ -104,7 +104,8 @@ export function buildAlertJSON(whale, market) {
  */
 async function postAlertToR2(env, alertJSON) {
   if (!env.ALERTS_R2) { console.warn("[bot] ALERTS_R2 not bound — skipping R2 export"); return; }
-  const key = "alerts.ndjson";
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `alerts/${day}.ndjson`;
   let existing = "";
   try {
     const obj = await env.ALERTS_R2.get(key);
@@ -350,22 +351,82 @@ export async function fetchHandler(request, env, ctx) {
     });
   }
 
+  // ─── public GET /health — zero-D1 liveness & cache telemetry ────────
+  if (request.method === "GET" && path === "/health") {
+    let market = null;
+    try { market = JSON.parse(await env.KV.get("market_cache") || "null"); } catch {}
+    const safeMode = await isD1SafeMode(env);
+    return jsonResponse({
+      ok: true,
+      service: "whalesignal-bot",
+      d1_safe_mode: safeMode,
+      market_updated_at: market?.updated_at ?? null,
+      btc_price: market?.btc?.price ?? null,
+      eth_price: market?.eth?.price ?? null,
+      fear_greed: market?.fear_greed ?? null,
+    });
+  }
+
+  // ─── public GET /leaderboard — shared KV prediction accuracy board ──
+  if (request.method === "GET" && path === "/leaderboard") {
+    try {
+      const raw = await env.KV.get("leaderboard");
+      if (!raw) return jsonResponse({ ok: false, error: "not built yet", total: 0 });
+      return jsonResponse({ ok: true, ...JSON.parse(raw) });
+    } catch (e) {
+      return jsonResponse({ ok: false, error: e.message }, 500);
+    }
+  }
+
   // ─── public GET /latest?limit=N  (Phase 3 of ship runbook) ───────────
   // NO auth. The alert row carries no secret — it's the same
   // content the bot posts to a public Telegram channel. Read-only, CORS
   // open so the github.io demo page can fetch() it cross-origin.
+  // KV-cached (60s fresh, 24h stale fallback) so 30s dashboard polls never
+  // burn D1 row-read quota or fail during safe mode.
   if (request.method === "GET" && path === "/latest") {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const rl = await checkRateLimit(env, `http:/latest:${ip}`, 30, 60);
     if (rl.limited) return rateLimited();
-    const limit = url.searchParams.get("limit") || 1;
+    const limit = Math.max(1, Math.min(50, Math.trunc(Number(url.searchParams.get("limit") || 1) || 1)));
+    const cacheKey = "latest_cache_v1";
+    const slicePayload = (p) => ({
+      ...p,
+      count: Math.min((p.alerts || []).length, limit),
+      alerts: (p.alerts || []).slice(0, limit),
+    });
+    if (await isD1SafeMode(env)) {
+      try {
+        const cached = await env.KV.get(cacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          const payload = parsed?.payload || parsed;
+          return jsonResponse({ ...slicePayload(payload), stale: true });
+        }
+      } catch {}
+      return jsonResponse({ ok: false, reason: "d1_safe_mode", alerts: [] }, 503);
+    }
     try {
-      const rows = await latestRows(env, limit);
+      try {
+        const cached = await env.KV.get(cacheKey);
+        if (cached) {
+          const c = JSON.parse(cached);
+          if (c?.payload && Date.now() - (c.cached_at || 0) < 60_000 && (c.payload.alerts?.length || 0) >= Math.min(limit, 10)) {
+            return jsonResponse(slicePayload(c.payload));
+          }
+        }
+      } catch {}
+      const fetchN = Math.max(limit, 10);
+      const rows = await latestRows(env, fetchN);
       let market = null;
       try { market = JSON.parse(await env.KV.get("market_cache") || "null"); } catch {}
-      const payload = renderLatestJSON(rows, market);
-      return jsonResponse(payload);
+      const fullPayload = renderLatestJSON(rows, market);
+      if (fullPayload.ok && env.KV?.put) {
+        try { await env.KV.put(cacheKey, JSON.stringify({ cached_at: Date.now(), payload: fullPayload }), { expirationTtl: 86400 }); } catch {}
+      }
+      return jsonResponse(slicePayload(fullPayload));
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       return jsonResponse({ ok: false, reason: "db_error", error: e.message }, 500);
     }
   }
@@ -376,17 +437,24 @@ export async function fetchHandler(request, env, ctx) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const rl = await checkRateLimit(env, `http:/intel:${ip}`, 30, 60);
     if (rl.limited) return rateLimited();
+    const ALLOWED_VIEWS = new Set([
+      "flows", "health", "movers", "supply", "patterns", "accuracy", "heatmap",
+      "dormant", "concentration", "chains", "velocity", "news", "stable",
+      "weekday", "balances", "gas", "backtest", "correlation", "status", "overview",
+    ]);
+    const view = url.searchParams.get("view") || "overview";
+    if (!ALLOWED_VIEWS.has(view)) {
+      return jsonResponse({ ok: false, error: "invalid view" }, 400);
+    }
     // D1 safe mode: serve stale cache or 503.
     if (await isD1SafeMode(env)) {
       try {
-        const view0 = url.searchParams.get("view") || "overview";
-        const cached0 = await env.KV.get(`intel_cache:${view0}`);
-        if (cached0) return jsonResponse({ ...JSON.parse(cached0), stale: true });
+        const cached0 = await env.KV.get(`intel_cache:${view}`);
+        if (cached0) return jsonResponse({ ok: true, view, data: JSON.parse(cached0).data, stale: true });
       } catch {}
       return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
     }
     try {
-      const view = url.searchParams.get("view") || "overview";
       // KV cache (5 min): intel views do full-table GROUP BY aggregations.
       // Without this, each view burns thousands of D1 rows per hit.
       const cacheKey = `intel_cache:${view}`;
@@ -421,7 +489,7 @@ export async function fetchHandler(request, env, ctx) {
         case "overview":
         default: data = await intel.systemOverview(env); break;
       }
-      try { await env.KV.put(cacheKey, JSON.stringify({ cached_at: Date.now(), data }), { expirationTtl: 360 }); } catch {}
+      try { await env.KV.put(cacheKey, JSON.stringify({ cached_at: Date.now(), data }), { expirationTtl: 86400 }); } catch {}
       return jsonResponse({ ok: true, view, data });
     } catch (e) {
       if (isD1LockedError(e)) await noteD1Lock(env);
@@ -478,6 +546,9 @@ export async function fetchHandler(request, env, ctx) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const rl = await checkRateLimit(env, `http:/history:${ip}`, 30, 60);
     if (rl.limited) return rateLimited();
+    if (await isD1SafeMode(env)) {
+      return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
+    }
     try {
       const opts = {
         page: url.searchParams.get("page") || 1,
@@ -492,6 +563,7 @@ export async function fetchHandler(request, env, ctx) {
       const payload = renderHistoryJSON(rows, opts.page, opts.limit, total);
       return jsonResponse(payload);
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       return jsonResponse({ ok: false, reason: "db_error", error: e.message }, 500);
     }
   }
@@ -569,21 +641,40 @@ export async function fetchHandler(request, env, ctx) {
 
   // ─── public GET /wallet/:addr — wallet profile + recent txs ─────────
   if (request.method === "GET" && path.startsWith("/wallet/")) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const rl = await checkRateLimit(env, `http:/wallet:${ip}`, 20, 60);
+    if (rl.limited) return rateLimited();
+    if (await isD1SafeMode(env)) {
+      return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
+    }
+    let addr;
+    try { addr = decodeURIComponent(path.slice("/wallet/".length)).trim(); }
+    catch { return jsonResponse({ ok: false, error: "invalid address encoding" }, 400); }
+    if (!addr || addr.length < 6) return jsonResponse({ ok: false, error: "invalid address" }, 400);
     try {
-      const addr = decodeURIComponent(path.slice("/wallet/".length));
       const chain = url.searchParams.get("chain");
       const { profile, txs } = await walletProfile(env, addr, chain);
       const payload = renderWalletJSON(profile, txs);
       return jsonResponse(payload, profile ? 200 : 404);
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       return jsonResponse({ ok: false, reason: "db_error", error: e.message }, 500);
     }
   }
 
   // ─── public GET /graph/:addr — forensic money-flow graph ─────────────
   if (request.method === "GET" && path.startsWith("/graph/")) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const rl = await checkRateLimit(env, `http:/graph:${ip}`, 20, 60);
+    if (rl.limited) return rateLimited();
+    if (await isD1SafeMode(env)) {
+      return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
+    }
+    let addr;
+    try { addr = decodeURIComponent(path.slice("/graph/".length)).trim().toLowerCase(); }
+    catch { return jsonResponse({ ok: false, error: "invalid address encoding" }, 400); }
+    if (!addr || addr.length < 6) return jsonResponse({ ok: false, error: "invalid address" }, 400);
     try {
-      const addr = decodeURIComponent(path.slice("/graph/".length)).toLowerCase();
       const chain = url.searchParams.get("chain");
       const { results: txs } = await env.DB.prepare(
         "SELECT id, chain, tx_hash, from_address, to_address, amount, symbol, usd_value, tx_type, detected_at " +
@@ -616,14 +707,24 @@ export async function fetchHandler(request, env, ctx) {
       const payload = buildGraphPayload(txs || [], walletMap, addr);
       return jsonResponse({ ok: true, ...payload });
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       return jsonResponse({ ok: false, reason: "db_error", error: e.message }, 500);
     }
   }
 
   // ─── public GET /patterns/:addr — forensic deception analysis ────────
   if (request.method === "GET" && path.startsWith("/patterns/")) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const rl = await checkRateLimit(env, `http:/patterns:${ip}`, 20, 60);
+    if (rl.limited) return rateLimited();
+    if (await isD1SafeMode(env)) {
+      return jsonResponse({ ok: false, reason: "d1_safe_mode", retry_after: 3600 }, 503);
+    }
+    let addr;
+    try { addr = decodeURIComponent(path.slice("/patterns/".length)).trim().toLowerCase(); }
+    catch { return jsonResponse({ ok: false, error: "invalid address encoding" }, 400); }
+    if (!addr || addr.length < 6) return jsonResponse({ ok: false, error: "invalid address" }, 400);
     try {
-      const addr = decodeURIComponent(path.slice("/patterns/".length)).toLowerCase();
       const chain = url.searchParams.get("chain");
       const { results: txs } = await env.DB.prepare(
         "SELECT id, chain, tx_hash, from_address, to_address, amount, symbol, usd_value, tx_type, detected_at " +
@@ -639,6 +740,7 @@ export async function fetchHandler(request, env, ctx) {
       const analysis = analyzeWalletPatterns(txs || [], addr, market, news);
       return jsonResponse({ ok: true, ...analysis });
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       return jsonResponse({ ok: false, reason: "db_error", error: e.message }, 500);
     }
   }

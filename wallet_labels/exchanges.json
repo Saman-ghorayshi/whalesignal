@@ -9,8 +9,6 @@
     { "address": "3D2oetdNuZUqQHPJmcMDDHYoqkyNVsFk9r", "label": "Bitfinex: Cold Storage", "type": "exchange" },
     { "address": "3KfBMWf3v9fg4z5esB8i69DEhM9ozy4tCV", "label": "Bitfinex: Hot Wallet", "type": "exchange" },
     { "address": "1LmUkdHM1ykzZ9rgqY8q6bo9xkW7fcnB8T", "label": "OKX: Hot Wallet", "type": "exchange" },
-    { "address": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "label": "OKX: Cold Storage", "type": "exchange" },
-    { "address": "38EH3lytkksdm7qLZQzqL2tZREzpw5pzE9", "label": "Kraken: Cold Storage", "type": "exchange" },
     { "address": "bc1q2s3rjw35wqnt8euv8gd05qc6a90eg7c4e5t002", "label": "Kraken: Hot Wallet", "type": "exchange" },
     { "address": "bc1qj5339gcj92me8kmvp4q6u5e5l4tm9gpqmrahqh", "label": "Coinbase: Prime Custody", "type": "exchange" },
     { "address": "3Kzh9qAqVWQhEsfQz7zEQL1EuSx5tyNLNS", "label": "Coinbase: Cold Storage", "type": "exchange" },

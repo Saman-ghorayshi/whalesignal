@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SONAR Monitor</title>
+<script src="config.js"></script>
 <style>
 body{font-family:system-ui;background:#0a0e14;color:#e6e6e6;margin:0;padding:16px}
 h1{font-size:20px;margin:0 0 16px}
@@ -21,7 +22,7 @@ button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:8px 16px
 <div class="card"><h3>Top Movers (24h)</h3><div id="movers">…</div></div>
 </div>
 <script>
-const API="https://whalesignal-bot.mv3sxp7x4fkv-6d9.workers.dev";
+const API=window.SONAR_API;
 function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
 async function load(){
   document.getElementById('updated').textContent='loading…';

@@ -120,10 +120,10 @@ export async function runHealthTick(env) {
       try { await env.KV.put("health_fails", "0", { expirationTtl: 3600 }); } catch {}
     }
     const prevStatus = await env.KV.get("health_status").catch(() => null);
-    const wasOk = prevStatus ? JSON.parse(prevStatus).ok : null;
-    if (wasOk !== true) {
+    const prevObj = prevStatus ? JSON.parse(prevStatus) : null;
+    if (!prevObj || prevObj.ok !== true || (now - (prevObj.at || 0)) > 1800000) {
       try {
-        await env.KV.put("health_status", JSON.stringify({ ok: true, at: now }), { expirationTtl: 600 });
+        await env.KV.put("health_status", JSON.stringify({ ok: true, at: now, results }), { expirationTtl: 3600 });
       } catch {}
     }
   } else {
@@ -136,7 +136,7 @@ export async function runHealthTick(env) {
         `🚨 SONAR health alert: ${bad.join(", ")} failing (${fails}x). Check workers.`);
     }
     try {
-      await env.KV.put("health_status", JSON.stringify({ ok: false, at: now, results }), { expirationTtl: 600 });
+      await env.KV.put("health_status", JSON.stringify({ ok: false, at: now, results }), { expirationTtl: 3600 });
     } catch {}
   }
 

@@ -227,6 +227,20 @@ export async function scanSolana(env, market, budget = null) {
     }
   }
 
+  try {
+    await env.DB.prepare(
+      `INSERT INTO scanner_state (chain, last_block, last_scan, errors, total_whales, tx_offset)
+       VALUES ('solana', ?, ?, 0, ?, 0)
+       ON CONFLICT(chain) DO UPDATE SET
+         last_block = excluded.last_block,
+         last_scan = excluded.last_scan,
+         errors = 0,
+         total_whales = total_whales + excluded.total_whales`
+    ).bind(Date.now(), Date.now(), newWhales).run();
+  } catch (e) {
+    console.warn("[solana] scanner_state persist failed:", e.message);
+  }
+
   return { chain: "solana", processed, newWhales };
 }
 
@@ -253,10 +267,26 @@ async function insertSolanaWhale(env, c, market) {
     ).bind(
       "solana", c.tx_hash, c.from_address, c.to_address, c.amount, c.symbol,
       c.usd_value, tx_type, c.block_time, Date.now(),
-      shouldAnalyze ? "queued" : "skipped", score,
+      shouldAnalyze ? "pending" : "skipped", score,
       c.symbol === "SOL" ? (market?.sol?.price ?? null) : 1
     ).run();
-    return (r.meta?.changes ?? 0) > 0;
+    if ((r.meta?.changes ?? 0) === 0) return false;
+
+    if (shouldAnalyze && env.ANALYSTQ) {
+      const row = await env.DB.prepare(
+        "SELECT id FROM whales WHERE chain = ? AND tx_hash = ? AND symbol = ?"
+      ).bind("solana", c.tx_hash, c.symbol).first();
+      if (row?.id) {
+        try {
+          await env.ANALYSTQ.send(JSON.stringify({ whale_id: row.id, chain: "solana" }));
+        } catch (e) {
+          console.error(`[solana] queue send failed for whale ${row.id}:`, e.message);
+          await env.DB.prepare("UPDATE whales SET analysis_status = 'queue_failed' WHERE id = ?")
+            .bind(row.id).run().catch(() => {});
+        }
+      }
+    }
+    return true;
   } catch {
     return false;
   }

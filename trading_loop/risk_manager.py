@@ -90,12 +90,23 @@ def check(decision: Decision, state: RiskState) -> CheckResult:
             f"confidence {decision.confidence:.2f} below minimum {MIN_CONFIDENCE:.2f}",
         )
 
-    # Guard 1: position size — clamp to 10%
+    # Guard 1: position size — reject non-positive, clamp to 10% and remaining exposure headroom
+    if decision.size_pct is None or decision.size_pct <= 0:
+        return CheckResult(False, f"invalid non-positive size_pct={decision.size_pct}")
     max_size_usd = state.starting_balance * (MAX_POS_PCT / 100)
     requested_size = state.starting_balance * (decision.size_pct / 100)
     if requested_size > max_size_usd:
         decision.size_pct = MAX_POS_PCT
         requested_size = max_size_usd
+    remaining_exposure = max_exposure - state.open_exposure
+    if requested_size > remaining_exposure:
+        if remaining_exposure <= 0:
+            return CheckResult(
+                False,
+                f"total open exposure ${state.open_exposure:.2f} leaves no headroom under cap",
+            )
+        requested_size = remaining_exposure
+        decision.size_pct = (requested_size / state.starting_balance) * 100.0
 
     # Guard 5: leverage cap (and floor — 0/negative leverage is nonsense)
     if decision.leverage > MAX_LEVERAGE:
@@ -127,6 +138,15 @@ def compute_daily_pnl(db: sqlite3.Connection, starting_balance: float, now_ms: i
         "SELECT COALESCE(SUM(pnl_usd), 0) as total FROM paper_trades "
         "WHERE closed_at IS NOT NULL AND closed_at >= ?",
         (cutoff,),
+    ).fetchone()
+    return row["total"] if row else 0.0
+
+
+def compute_cumulative_pnl(db: sqlite3.Connection) -> float:
+    """Sum pnl_usd across ALL closed trades so balance reserve cannot reset at midnight."""
+    row = db.execute(
+        "SELECT COALESCE(SUM(pnl_usd), 0) as total FROM paper_trades "
+        "WHERE closed_at IS NOT NULL"
     ).fetchone()
     return row["total"] if row else 0.0
 

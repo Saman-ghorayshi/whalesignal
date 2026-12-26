@@ -24,9 +24,10 @@ max_retries = 3
 binding = "BOTQ"
 queue = "whalesignal-bot-q"
 
-# Hourly retry poller for queue_failed whales (see scheduled() in analyst.js)
-[triggers]
-crons = ["17 * * * *"]
+# Optional hourly retry poller disabled on Workers Free (5-cron account cap used by
+# scanner, news, price, sentiment, eval). Primary pipeline runs via whalesignal-q consumer.
+# [triggers]
+# crons = ["17 * * * *"]
 
 [[d1_databases]]
 binding = "DB"

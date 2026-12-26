@@ -87,7 +87,7 @@ async function newsSentiment24h(env) {
        FROM news WHERE created_at > ?`
     ).bind(Date.now() - 86400000).first();
     if (!row || !row.n) return { value: 0, n: 0 };
-    return { value: row.wav || 0, n: row.n };
+    return { value: row.wavg || 0, n: row.n };
   } catch (e) {
     console.warn("[sentiment] news aggregate failed:", e.message);
     return { value: 0, n: 0 };

@@ -25,7 +25,7 @@ from trading_loop.memory import (
 )
 from trading_loop.risk_manager import (
     check as risk_check, Decision as RiskDecision, RiskState,
-    compute_daily_pnl, compute_open_exposure,
+    compute_daily_pnl, compute_cumulative_pnl, compute_open_exposure,
 )
 from trading_loop.llm import call_llm, extract_json
 
@@ -291,8 +291,9 @@ def decide_and_trade(db, signal, hl, llm_base_url, starting_balance, dry_run=Fal
 
     now_ms = int(time.time() * 1000)
     daily_pnl = compute_daily_pnl(db, starting_balance, now_ms)
+    cumulative_pnl = compute_cumulative_pnl(db)
     exposure, open_count = compute_open_exposure(db)
-    current_balance = starting_balance + daily_pnl  # simple, can refine later
+    current_balance = starting_balance + cumulative_pnl
 
     rs = RiskState(
         starting_balance=starting_balance,
@@ -392,7 +393,7 @@ def check_and_close_trades(db, hl, dry_run=False):
             # dry-run: simulate price drift (entry +- 1%)
             current_price = entry * 1.01 if side == "long" else entry * 0.99
 
-        if current_price == 0:
+        if not entry or entry <= 0 or current_price == 0:
             continue
 
         # calculate pnl_pct

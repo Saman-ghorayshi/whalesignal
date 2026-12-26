@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>SONAR — Wallet Intelligence & Money-Flow Graph</title>
+<script src="config.js"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🐋</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,510;14..32,590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -88,16 +89,15 @@ footer a{color:var(--t3);font-weight:510;text-decoration:none;transition:color .
 </style>
 </head>
 <body>
-<header><div class="hdr"><a href="index.html" class="logo"><i>🐋</i> SONAR</a><div class="nav-links"><a href="index.html">Home</a><a href="history.html">History</a><a href="stats.html">Stats</a></div></div></header>
+<header><div class="hdr"><a href="index.html" class="logo"><i>🐋</i> SONAR</a><div class="nav-links"><a href="index.html">Live Feed</a><a href="stats.html">Stats</a><a href="history.html">History</a><a href="monitor.html">Monitor</a><a href="content.html">Studio</a></div></div></header>
 <div class="con">
 <section class="hero" id="hero"></section>
 <div id="wallet-content"></div>
-<footer><div><a href="index.html">Home</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="https://github.com/Samsha/sonar" target="_blank">GitHub</a></div><div class="ft-mono">SONAR Forensic Visualizer</div></footer>
+<footer><div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div><div class="ft-mono">SONAR Forensic Visualizer</div></footer>
 </div>
 <script>
-// Dynamic API Resolution (supports production workers.dev + localhost dev)
 const urlParams = new URLSearchParams(window.location.search);
-const API = urlParams.get('api') || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : 'https://whalesignal-bot.mv3sxp7x4fkv-6d9.workers.dev');
+const API = window.SONAR_API;
 
 function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+Number(n).toLocaleString()}
 function ago(ts){if(!ts)return'—';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}

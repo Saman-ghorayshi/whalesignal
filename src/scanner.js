@@ -190,8 +190,10 @@ export function extractCandidatesBTC(block, market) {
       const po = inp.prev_out || {};
       const v = typeof po.value === "number" ? po.value : 0;
       totalInSat += v;
-      if (po.addr) spenderAddrs.add(po.addr);
-      if (v > largestIn) { largestIn = v; fromAddr = po.addr || ""; }
+      if (po.addr) {
+        spenderAddrs.add(po.addr);
+        if (v > largestIn) { largestIn = v; fromAddr = po.addr; }
+      }
     }
 
     // Coinbase has no real sender — skip (block reward is noise anyway).
@@ -209,7 +211,7 @@ export function extractCandidatesBTC(block, market) {
       totalOutSat += v;
       if (o.addr && spenderAddrs.has(o.addr)) continue; // change
       externalSat += v;
-      if (v > largestOut) { largestOut = v; toAddr = o.addr || ""; }
+      if (o.addr && v > largestOut) { largestOut = v; toAddr = o.addr; }
     }
 
     // Satoshi math is exact: 21M BTC = 2.1e15 sat < 2^53, no BigInt needed.
@@ -498,12 +500,20 @@ async function bumpErrors(env, chain) {
  * Below → INSERT with analysis_status='skipped' (no AI cost, no queue msg).
  */
 async function insertWhaleAndQueue(env, wh, walletMap, walletInfo, recentSameWallet, market) {
-  const score = computeInterestingness(wh, walletInfo, recentSameWallet);
-  const shouldAnalyze = score >= SCORE_THRESHOLD;
+  // Compute base score BEFORE any extra D1 read. Spam penalty can only lower
+  // the score, never raise it — so we insert first (deduping 99% of repeats
+  // in 1 query) and only query recentWhalesFromWallet for brand-new rows that
+  // could actually cross SCORE_THRESHOLD.
+  const baseScore = computeInterestingness(wh, walletInfo, recentSameWallet || []);
+  let score = baseScore;
+  let shouldAnalyze = score >= SCORE_THRESHOLD;
 
   // Price snapshot at detect time for AI accuracy evaluation.
   const sym = (wh.symbol || "").toLowerCase();
   const priceAtDetect = market?.[sym]?.price ?? market?.[wh.chain]?.price ?? null;
+
+  const normFrom = ["eth", "bsc", "base"].includes(wh.chain) ? String(wh.from_address || "").toLowerCase() : wh.from_address;
+  const normTo = ["eth", "bsc", "base"].includes(wh.chain) ? String(wh.to_address || "").toLowerCase() : wh.to_address;
 
   const ins = await env.DB.prepare(
     `INSERT OR IGNORE INTO whales
@@ -513,10 +523,8 @@ async function insertWhaleAndQueue(env, wh, walletMap, walletInfo, recentSameWal
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     wh.chain, wh.tx_hash,
-    // Normalize EVM addresses to lowercase (checksum format varies by RPC).
-    // Solana/Tron are case-sensitive — never touch them.
-    ["eth", "bsc", "base"].includes(wh.chain) ? String(wh.from_address || "").toLowerCase() : wh.from_address,
-    ["eth", "bsc", "base"].includes(wh.chain) ? String(wh.to_address || "").toLowerCase() : wh.to_address,
+    normFrom,
+    normTo,
     wh.amount, wh.symbol, wh.usd_value, wh.tx_type,
     wh.block_number ?? null, wh.block_time ?? null,
     Date.now(),
@@ -526,7 +534,7 @@ async function insertWhaleAndQueue(env, wh, walletMap, walletInfo, recentSameWal
     wh.is_self_transfer ? 1 : 0,
     wh._contract ?? null
   ).run();
-  if (ins.meta.changes === 0) return false; // dup
+  if (ins.meta.changes === 0) return false; // dup — zero extra D1 reads
 
   // Dedupe key is (chain, tx_hash, symbol): one tx can move native ETH
   // *and* ERC20s, and each is its own whale row.
@@ -534,6 +542,19 @@ async function insertWhaleAndQueue(env, wh, walletMap, walletInfo, recentSameWal
     "SELECT id FROM whales WHERE chain = ? AND tx_hash = ? AND symbol = ?"
   ).bind(wh.chain, wh.tx_hash, wh.symbol).first();
   if (!row?.id) return false;
+
+  // Lazy spam-penalty check: ONLY for genuinely new, non-self whales that
+  // passed baseScore >= SCORE_THRESHOLD and have a real sender address.
+  if (shouldAnalyze && recentSameWallet == null && !wh.is_self_transfer && normFrom && normFrom.length >= 6) {
+    const recent = await recentWhalesFromWallet(env, normFrom, wh.chain, row.id);
+    const refined = computeInterestingness(wh, walletInfo, recent);
+    if (refined !== score) {
+      score = refined;
+      shouldAnalyze = score >= SCORE_THRESHOLD;
+      await env.DB.prepare("UPDATE whales SET interesting_score = ?, analysis_status = ? WHERE id = ?")
+        .bind(score, shouldAnalyze ? "pending" : "skipped", row.id).run().catch(() => {});
+    }
+  }
 
   // Queue only for interesting whales — saves 50-90% of Gemini calls.
   // Enterprise: if queue send fails, mark as queue_failed (not queued) so
@@ -660,10 +681,13 @@ async function loadWalletMap(env) {
  * 1 D1 read per inserted whale. At 200 whales/day = 200 reads.
  * Well within the 100K/day free tier.
  */
-async function recentWhalesFromWallet(env, address, chain) {
-  const { results } = await env.DB.prepare(
-    "SELECT detected_at FROM whales WHERE from_address = ? AND chain = ? ORDER BY detected_at DESC LIMIT 10"
-  ).bind(address, chain).all();
+async function recentWhalesFromWallet(env, address, chain, excludeId = null) {
+  if (!address || String(address).trim().length < 6) return [];
+  const sql = excludeId != null
+    ? "SELECT detected_at FROM whales WHERE from_address = ? AND chain = ? AND id != ? ORDER BY detected_at DESC LIMIT 10"
+    : "SELECT detected_at FROM whales WHERE from_address = ? AND chain = ? ORDER BY detected_at DESC LIMIT 10";
+  const binds = excludeId != null ? [address, chain, excludeId] : [address, chain];
+  const { results } = await env.DB.prepare(sql).bind(...binds).all();
   return results || [];
 }
 
@@ -1159,7 +1183,7 @@ export async function refreshNewsCache(env) {
 // - BTC pagination across ticks: scanner_state.tx_offset remembers how far
 //   into a huge block's tx pages we got; the next tick resumes there.
 
-export async function scanChain(env, chain, market, budget = null) {
+export async function scanChain(env, chain, market, budget = null, sharedWalletMap = null) {
   const state = await getState(env, chain);
   const maxBlocks = parseEnvInt(env.MAX_BLOCKS, DEFAULT_MAX_BLOCKS);
   const minUsd = parseEnvInt(env.MIN_USD, DEFAULT_MIN_USD);
@@ -1178,7 +1202,7 @@ export async function scanChain(env, chain, market, budget = null) {
     return { chain, processed: 0, newWhales: 0, primed: false };
   }
 
-  const walletMap = await loadWalletMap(env);
+  const walletMap = sharedWalletMap || await loadWalletMap(env);
 
   let cursor = state.last_block + 1;
   let lastPersisted = state.last_block;
@@ -1237,8 +1261,7 @@ export async function scanChain(env, chain, market, budget = null) {
         try {
           const fromKey = String(w.from_address).toLowerCase();
           const walletInfo = walletMap.get(fromKey) ?? null;
-          const recentSameWallet = await recentWhalesFromWallet(env, w.from_address, w.chain);
-          const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, recentSameWallet, market);
+          const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, null, market);
           if (inserted) blockNew++;
         } catch (e) {
           console.warn(`[scanner:${chain}] insert failed for ${w.tx_hash}:`, e.message);
@@ -1327,7 +1350,7 @@ export function extractCandidatesTRON(events) {
  * Scan TRON USDT transfers since the last-seen timestamp.
  * Idempotent: UNIQUE(chain, tx_hash, symbol) + INSERT OR IGNORE.
  */
-export async function scanTron(env, market, budget = null) {
+export async function scanTron(env, market, budget = null, sharedWalletMap = null) {
   const chain = "tron";
   const minUsd = parseEnvInt(env.MIN_USD, DEFAULT_MIN_USD);
   let state = await getState(env, chain);
@@ -1359,7 +1382,7 @@ export async function scanTron(env, market, budget = null) {
     throw e;
   }
 
-  const walletMap = await loadWalletMap(env);
+  const walletMap = sharedWalletMap || await loadWalletMap(env);
   const candidates = extractCandidatesTRON(events);
   const whales = classifyWhales(filterWhales(candidates, minUsd), walletMap);
 
@@ -1369,8 +1392,7 @@ export async function scanTron(env, market, budget = null) {
     try {
       const fromKey = String(w.from_address).toLowerCase();
       const walletInfo = walletMap.get(fromKey) ?? null;
-      const recentSameWallet = await recentWhalesFromWallet(env, w.from_address, w.chain);
-      const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, recentSameWallet, market);
+      const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, null, market);
       if (inserted) newWhales++;
     } catch (e) {
       console.warn(`[scanner:tron] whale insert failed:`, e.message);
@@ -1399,6 +1421,29 @@ export default {
     if (await isD1SafeMode(env)) {
       console.warn("[scanner] D1 safe mode — skipping tick");
       return { skipped: "d1_safe_mode" };
+    }
+    // One-time self-healing creation of migration 013 covering indexes
+    // (runs once after midnight UTC if D1 read cap blocked DDL during deploy).
+    try {
+      const m13 = await env.KV.get("migration_013_done");
+      if (!m13) {
+        const idxSqls = [
+          "CREATE INDEX IF NOT EXISTS idx_whales_from_chain_det ON whales(from_address, chain, detected_at DESC)",
+          "CREATE INDEX IF NOT EXISTS idx_whales_status_det ON whales(analysis_status, detected_at DESC)",
+          "CREATE INDEX IF NOT EXISTS idx_whales_detected ON whales(detected_at DESC)",
+          "CREATE INDEX IF NOT EXISTS idx_prices_t ON prices(t)",
+          "CREATE INDEX IF NOT EXISTS idx_news_created_cluster ON news(created_at DESC, cluster_id, source)",
+        ];
+        for (const s of idxSqls) await env.DB.prepare(s).run();
+        await env.KV.put("migration_013_done", String(Date.now()));
+        console.log("[scanner] migration 013 covering indexes ensured");
+      }
+    } catch (e) {
+      if (isD1LockedError(e)) {
+        await noteD1Lock(env);
+        return { skipped: "d1_locked" };
+      }
+      console.warn("[scanner] migration 013 ensure skipped:", e.message);
     }
     let market = null;
     let needMarketRefresh = true;
@@ -1479,6 +1524,18 @@ export default {
     // Budget: BTC 8, ETH 8, BSC 6, Base 6, TRON 6, Solana 10 = 44 total.
     const CHAIN_BUDGETS = { btc: 8, eth: 8, bsc: 6, base: 6, tron: 6, solana: 10 };
 
+    // Load wallet label map ONCE per tick instead of once per chain (5x fewer D1 reads).
+    let sharedWalletMap = null;
+    try {
+      sharedWalletMap = await loadWalletMap(env);
+    } catch (e) {
+      if (isD1LockedError(e)) {
+        await noteD1Lock(env);
+        return { skipped: "d1_locked" };
+      }
+      console.warn("[scanner] loadWalletMap failed:", e.message);
+    }
+
     const results = [];
     for (const chain of ["btc", "eth", "bsc", "base", "tron", "solana"]) {
       const budget = { remaining: CHAIN_BUDGETS[chain] || 6 };
@@ -1498,10 +1555,10 @@ export default {
       try {
         results.push(
           chain === "tron"
-            ? await scanTron(env, market, budget)
+            ? await scanTron(env, market, budget, sharedWalletMap)
             : chain === "solana"
               ? await scanSolana(env, market, budget)
-              : await scanChain(env, chain, market, budget)
+              : await scanChain(env, chain, market, budget, sharedWalletMap)
         );
       } catch (e) {
         console.error(`[scanner:${chain}] scan failed:`, e.message);

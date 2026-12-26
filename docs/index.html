@@ -3,203 +3,233 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SONAR — AI Whale Intelligence</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🐋</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,510;14..32,590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>SONAR — Multi-Chain On-Chain Whale Intelligence</title>
+<meta name="description" content="6-chain serverless whale intelligence across Bitcoin, Ethereum, Solana, TRON, BSC, and Base — live on Cloudflare Workers, D1, and Queues.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%230c0b0a' stroke='%23d4a359' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%23d4a359'/></svg>">
+<script src="config.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#08090a;--panel:#0f1011;--card:rgba(255,255,255,0.025);--card-hover:rgba(255,255,255,0.04);
-  --t1:#f7f8f8;--t2:#d0d6e0;--t3:#8a8f98;--t4:#62666d;
-  --a:#7170ff;--a-bg:#5e6ad2;
-  --green:#22c55e;--red:#ef4444;--amber:#f59e0b;
-  --border:rgba(255,255,255,0.08);--border-sub:rgba(255,255,255,0.04);
-  --r:8px;--r-sm:6px;
+  --bg:#0b0a09;--surface:#131210;--raised:#1b1916;
+  --t1:#f5f2eb;--t2:#cbc5b9;--t3:#8c8578;--t4:#615b51;
+  --accent:#d4a359;--accent-soft:rgba(212,163,89,0.12);
+  --green:#34d399;--red:#f87171;--amber:#f59e0b;
+  --border:rgba(245,242,235,0.09);--border-sub:rgba(245,242,235,0.05);
+  --r:10px;--r-sm:6px;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
 }
 html{font-size:16px}
 body{
-  font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  background:var(--bg);color:var(--t2);line-height:1.55;
-  -webkit-font-smoothing:antialiased;
-  font-feature-settings:'cv01','ss03';
-  min-height:100vh;
+  font-family:var(--sans);background:var(--bg);color:var(--t2);line-height:1.58;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
 }
-.con{max-width:960px;margin:0 auto;padding:0 24px}
+.con{max-width:980px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
-/* glow */
-@keyframes pg{0%,100%{box-shadow:0 0 0 0 rgba(113,112,255,0)}50%{box-shadow:0 0 0 5px rgba(113,112,255,0.14)}}
-@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-
-/* header */
-header{position:sticky;top:0;z-index:50;background:rgba(8,9,13,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border-sub)}
-.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:960px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:590;color:var(--t1);letter-spacing:-.3px}
-.logo i{font-size:22px;font-style:normal}
-.hdr-r{display:flex;align-items:center;gap:8px}
-.dot{width:5px;height:5px;border-radius:50%;display:inline-block}
-.dot.live{background:var(--green);animation:pg 2s infinite}
+header{position:sticky;top:0;z-index:50;background:rgba(11,10,9,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border-sub)}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;max-width:980px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--t1);letter-spacing:0.06em;text-decoration:none;text-transform:uppercase}
+.logo-mark{width:18px;height:18px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center}
+.logo-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.nav{display:flex;align-items:center;gap:18px;font-size:13px}
+.nav a{color:var(--t3);text-decoration:none;transition:color .16s}
+.nav a:hover,.nav a.active{color:var(--t1)}
+.hdr-r{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t3);font-family:var(--mono)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot.live{background:var(--green)}
 .dot.stale{background:var(--amber)}
-.hdr-r .t{font-size:12px;color:var(--t3);font-weight:400}
-.pill{font-size:12px;font-weight:510;color:var(--t2);border:1px solid var(--border);border-radius:9999px;padding:3px 10px;white-space:nowrap}
-.pill-btc{color:#f7931a;border-color:rgba(247,147,26,0.3)}
-.pill-eth{color:#627eea;border-color:rgba(98,126,234,0.3)}
+.dot.off{background:var(--red)}
 
-/* hero */
-.hero{padding:72px 0 48px;text-align:center}
-.hero h1{font-size:clamp(28px,6vw,54px);font-weight:510;color:var(--t1);line-height:1.08;letter-spacing:-1.4px;margin-bottom:12px}
-.hero h1 .gr{background:linear-gradient(135deg,#7170ff,#a78bfa,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.hero h2{font-size:clamp(14px,2.3vw,16px);font-weight:400;color:var(--t3);line-height:1.6;max-width:580px;margin:0 auto 24px}
-.pill-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:44px}
+.hero{padding:56px 0 34px;border-bottom:1px solid var(--border-sub);margin-bottom:28px}
+.hero-kicker{font-family:var(--mono);font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.hero h1{font-size:clamp(30px,5.2vw,52px);font-weight:600;color:var(--t1);line-height:1.06;letter-spacing:-0.03em;max-width:740px;margin-bottom:14px}
+.hero p{font-size:15px;color:var(--t3);max-width:600px;margin-bottom:22px}
+.chains{display:flex;flex-wrap:wrap;gap:8px}
+.chain-chip{font-family:var(--mono);font-size:11px;color:var(--t2);border:1px solid var(--border);background:var(--surface);padding:4px 10px;border-radius:999px}
 
-/* counters */
-.cbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
-.ctr{background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:14px 18px;min-width:100px;text-align:left}
-.ctr-l{font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px}
-.ctr-v{font-size:26px;font-weight:590;color:var(--t1);line-height:1.1;margin-top:2px}
-.ctr-sub{font-size:12px;color:var(--t3);margin-top:1px}
+.cbar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:32px}
+.ctr{background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r);padding:14px 16px}
+.ctr-l{font-family:var(--mono);font-size:10px;color:var(--t4);text-transform:uppercase;letter-spacing:0.1em}
+.ctr-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;color:var(--t1);line-height:1.2;margin-top:4px}
+.ctr-sub{font-size:12px;color:var(--t3);margin-top:2px}
 
-/* section */
-.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
-.sec-title{font-size:15px;font-weight:510;color:var(--t1);letter-spacing:-.2px}
-.sec-badge{font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace;font-weight:400}
+.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px}
+.sec-title{font-size:15px;font-weight:600;color:var(--t1);letter-spacing:-0.01em}
+.sec-badge{font-size:12px;color:var(--t3);font-family:var(--mono)}
+.notice{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);color:#fcd34d;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;margin-bottom:16px;display:none}
+.notice.show{display:block}
 
-/* alerts */
-#alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:72px}
+#alerts{display:flex;flex-direction:column;gap:10px;margin-bottom:56px}
 .ace{
-  background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);
-  padding:16px 18px;animation:fi .35s ease;
-  transition:border-color .18s,background .18s;
+  background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r);
+  padding:18px 20px;transition:border-color .16s,background .16s;
 }
-.ace:hover{border-color:var(--border);background:var(--card-hover)}
-.bull{border-left:2px solid var(--green)}
-.bear{border-left:2px solid var(--red)}
-.neut{border-left:2px solid var(--amber)}
-.ace-grid{display:flex;align-items:flex-start;gap:14px}
-.ace-icon{font-size:28px;font-style:normal;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm);background:rgba(255,255,255,0.04);border:1px solid var(--border-sub);flex-shrink:0}
+.ace:hover{border-color:var(--border);background:var(--raised)}
+.bull{border-left:3px solid var(--green)}
+.bear{border-left:3px solid var(--red)}
+.neut{border-left:3px solid var(--accent)}
+.ace-grid{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .ace-body{flex:1;min-width:0}
-.ace-hl{font-size:14px;font-weight:510;color:var(--t1);letter-spacing:-.16px;line-height:1.35;margin-bottom:3px}
-.ace-why{font-size:13px;font-weight:400;color:var(--t3);line-height:1.45}
-.ace-right{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.ace-amt{font-size:16px;font-weight:590;color:var(--t1);letter-spacing:-.2px}
-.tag-chain{font-size:11px;font-weight:510;padding:2px 8px;border-radius:4px}
-.tag-btc{background:rgba(247,147,26,0.12);color:#f7931a}
-.tag-eth{background:rgba(98,126,234,0.12);color:#627eea}
-.tag-ex{font-size:11px;font-weight:510;background:rgba(113,112,255,0.1);color:var(--a);padding:2px 8px;border-radius:4px}
-.ace-ft{font-size:11px;color:var(--t4);margin-top:6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.conf-dot{width:3px;height:3px;border-radius:50%;display:inline-block;margin-right:4px}
-.conf-dot.hi{background:var(--green)}.conf-dot.mi{background:var(--amber)}.conf-dot.lo{background:var(--t4)}
+.ace-hl{font-size:15px;font-weight:600;color:var(--t1);line-height:1.35;margin-bottom:5px}
+.ace-why{font-size:13.5px;color:var(--t3);line-height:1.55}
+.ace-right{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ace-amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;color:var(--t1)}
+.tag-chain{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+.ace-ft{font-family:var(--mono);font-size:11.5px;color:var(--t4);margin-top:12px;padding-top:10px;border-top:1px solid var(--border-sub);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.sig-bull{color:var(--green)}.sig-bear{color:var(--red)}.sig-neut{color:var(--t3)}
 
-/* empty / error */
-.none{text-align:center;padding:80px 0;color:var(--t3)}
-.none .e{font-size:52px;display:block;margin-bottom:12px}
-.none p{font-size:14px;max-width:340px;margin:0 auto;line-height:1.5}
-.err{text-align:center;padding:48px 0;color:var(--red);font-size:14px}
+.none{text-align:center;padding:56px 16px;color:var(--t3);background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r)}
+.err{text-align:center;padding:36px 16px;color:var(--red);background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.22);border-radius:var(--r);font-size:14px}
 
-/* footer */
-footer{border-top:1px solid var(--border-sub);padding:32px 0 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
-footer a{color:var(--t3);font-weight:510;text-decoration:none;transition:color .2s}
-footer a:hover{color:var(--t2)}
-.ft-mono{font-family:JetBrains Mono,monospace;font-size:12px}
-@media(max-width:640px){.con{padding:0 16px}.hdr{padding:12px 16px}.hero{padding:48px 0 32px}.ace-grid{flex-wrap:wrap}}
+footer{border-top:1px solid var(--border-sub);padding:28px 0 44px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
+footer a{color:var(--t3);text-decoration:none}footer a:hover{color:var(--t1)}
+@media(max-width:720px){
+  .cbar{grid-template-columns:repeat(2,1fr)}
+  .nav{display:none}
+  .ace-grid{flex-direction:column}
+  .ace-right{align-items:flex-start;text-align:left}
+}
 </style>
 </head>
 <body>
-<header><div class="hdr"><span class="logo"><i>🐋</i> SONAR</span><div class="hdr-r"><span class="dot live" id="dot"></span><span class="t" id="dotTxt">live</span></div></div></header>
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html" class="active">Live Feed</a>
+      <a href="stats.html">Stats</a>
+      <a href="history.html">History</a>
+      <a href="monitor.html">Monitor</a>
+      <a href="content.html">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live" id="dot"></span><span id="dotTxt">connecting</span></div>
+  </div>
+</header>
 
 <div class="con">
-<section class="hero">
-  <h1>The <span class="gr">whales</span> can't hide.<br>Your bot <span class="gr">knows why</span> they moved.</h1>
-  <h2>Blocks scanned every minute. Transactions over $500k intercepted. AI interprets the why — bull, bear, or noise — then posts here automatically.</h2>
-  <div class="pill-row"><span class="pill pill-btc">BTC chain ✓</span><span class="pill pill-eth">ETH chain ✓</span><span class="pill">⚡ Gemini-interpreted</span><span class="pill">⛅ Workers</span></div>
-</section>
+  <section class="hero">
+    <div class="hero-kicker">Multi-Chain On-Chain Telemetry · Cloudflare Workers + D1</div>
+    <h1>Large on-chain transfers, attributed and verified in real time.</h1>
+    <p>Scans Bitcoin, Ethereum, Solana, TRON, BSC, and Base every minute. Filters noise, tags exchange hot/cold wallets, fuses technicals with news, and broadcasts directional intelligence.</p>
+    <div class="chains">
+      <span class="chain-chip">BTC</span>
+      <span class="chain-chip">ETH</span>
+      <span class="chain-chip">SOL</span>
+      <span class="chain-chip">TRON</span>
+      <span class="chain-chip">BSC</span>
+      <span class="chain-chip">BASE</span>
+      <span class="chain-chip">8 Serverless Workers</span>
+    </div>
+  </section>
 
-<div class="cbar" id="market"><div class="ctr"><div class="ctr-l">BTC</div><div class="ctr-v">—</div></div><div class="ctr"><div class="ctr-l">ETH</div><div class="ctr-v">—</div></div><div class="ctr"><div class="ctr-l">Fear & Greed</div><div class="ctr-v">—</div><div class="ctr-sub">/100</div></div></div>
+  <div class="cbar" id="market">
+    <div class="ctr"><div class="ctr-l">BTC / USD</div><div class="ctr-v">—</div></div>
+    <div class="ctr"><div class="ctr-l">ETH / USD</div><div class="ctr-v">—</div></div>
+    <div class="ctr"><div class="ctr-l">Fear &amp; Greed</div><div class="ctr-v">—</div><div class="ctr-sub">/100</div></div>
+    <div class="ctr"><div class="ctr-l">Feed Status</div><div class="ctr-v" id="feedState">—</div><div class="ctr-sub" id="feedSub">polling 30s</div></div>
+  </div>
 
-<div class="sec-hd"><h2 class="sec-title">Live alerts from the chain</h2><span class="sec-badge" id="badge">—</span></div>
-<div id="alerts"><div class="none"><span class="e">🐋</span><p>Waiting for the next whale move. Scanner is scanning BTC + ETH blocks every minute.</p></div></div>
+  <div class="notice" id="staleNotice"></div>
 
-<footer>
-<div><a href="https://github.com/saman-ghorayshi/sonar" target="_blank">GitHub</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="https://github.com/saman-ghorayshi/sonar/blob/master/PLAN.md" target="_blank">Plan</a> &nbsp;·&nbsp; <a href="https://github.com/saman-ghorayshi/sonar/blob/master/PLAN_trading_loop.md" target="_blank">Trading loop</a></div>
-<div class="ft-mono">builder: saman-ghorayshi &nbsp;|&nbsp; no price prediction &nbsp;|&nbsp; scanner + analyst + bot</div>
-</footer>
+  <div class="sec-hd">
+    <h2 class="sec-title">Recent Analyzed Whale Moves</h2>
+    <span class="sec-badge" id="badge">—</span>
+  </div>
+  <div id="alerts"><div class="none"><p>Connecting to live SONAR worker…</p></div></div>
+
+  <footer>
+    <div>
+      <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+      <a href="stats.html">Stats</a> &nbsp;·&nbsp;
+      <a href="history.html">History</a> &nbsp;·&nbsp;
+      <a href="monitor.html">Monitor</a> &nbsp;·&nbsp;
+      <a href="https://saman-ghorayshi.github.io/" target="_blank" rel="noopener">Portfolio</a>
+    </div>
+    <div class="mono">Saman Ghorayshi · Cloudflare Workers · Informational only</div>
+  </footer>
 </div>
 
 <script>
-const urlParams = new URLSearchParams(window.location.search);
-// BT13: the API base is configurable, never a hardcoded account URL (the old
-// one embedded a Cloudflare account id and rotted on redeploy). Order:
-// ?api= query param → window.SONAR_API (set in an earlier <script> or
-// your Pages build) → localhost dev default → placeholder that renders a
-// setup hint instead of silently failing.
-const PLACEHOLDER_API = 'https://whalesignal-bot.<your-account>.workers.dev';
-const BASE_API = urlParams.get('api') || window.SONAR_API || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8787' : PLACEHOLDER_API);
-const API = `${BASE_API}/latest?limit=6`;
+const BASE_API = window.SONAR_API;
+const API = `${BASE_API}/latest?limit=10`;
 const POLL_S = 30;
-let tid;
 
-function fmt(n){if(n==null)return '—';if(Math.abs(n)>=1e6)return '$'+(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return '$'+(n/1e3).toFixed(1)+'K';return '$'+n}
-function ago(ts){if(!ts)return'';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';return Math.floor(s/3600)+'h ago'}
+function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n}
+function ago(ts){if(!ts)return'';const s=Math.max(0,Math.floor((Date.now()-ts)/1000));if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
 function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
 
 function render(data){
   const m=document.getElementById('market');
   const a=document.getElementById('alerts');
   const b=document.getElementById('badge');
-  if(!data.ok||!data.alerts.length){
-    a.innerHTML='<div class="none"><span class="e">🐋</span><p>No alerts yet. Scanner is scanning BTC + ETH blocks every minute — check back in a minute.</p></div>';
-    b.textContent='0';return;
-  }
-  b.textContent=data.count;
-
-  // market
-  if(data.market){
-    const mk=data.market;
-    m.innerHTML=[
-      '<div class="ctr"><div class="ctr-l">BTC</div><div class="ctr-v">'+(mk.btc_price?'$'+Number(mk.btc_price).toLocaleString():'—')+'</div></div>',
-      '<div class="ctr"><div class="ctr-l">ETH</div><div class="ctr-v">'+(mk.eth_price?'$'+Number(mk.eth_price).toLocaleString():'—')+'</div></div>',
-      '<div class="ctr"><div class="ctr-l">Fear & Greed</div><div class="ctr-v">'+(mk.fear_greed??'—')+'</div><div class="ctr-sub">/100</div></div>',
-    ].join('');
+  const notice=document.getElementById('staleNotice');
+  if(data.stale){
+    notice.textContent='Serving cached snapshot while D1 free-tier daily quota refreshes at 00:00 UTC.';
+    notice.classList.add('show');
+  }else{
+    notice.classList.remove('show');
   }
 
-  // alerts
+  const mk=data.market||{};
+  m.innerHTML=[
+    '<div class="ctr"><div class="ctr-l">BTC / USD</div><div class="ctr-v">'+(mk.btc_price?'$'+Math.round(Number(mk.btc_price)).toLocaleString('en-US'):'—')+'</div><div class="ctr-sub">Live KV cache</div></div>',
+    '<div class="ctr"><div class="ctr-l">ETH / USD</div><div class="ctr-v">'+(mk.eth_price?'$'+Math.round(Number(mk.eth_price)).toLocaleString('en-US'):'—')+'</div><div class="ctr-sub">Live KV cache</div></div>',
+    '<div class="ctr"><div class="ctr-l">Fear &amp; Greed</div><div class="ctr-v">'+(mk.fear_greed??'—')+'</div><div class="ctr-sub">Market regime</div></div>',
+    '<div class="ctr"><div class="ctr-l">Feed Status</div><div class="ctr-v">'+(data.stale?'Cached':'Online')+'</div><div class="ctr-sub">'+(data.alerts?data.alerts.length+' recent alerts':'0 alerts')+'</div></div>',
+  ].join('');
+
+  if(!data.ok||!data.alerts||!data.alerts.length){
+    const msg=data.stale
+      ?'D1 free-tier daily quota refreshes at 00:00 UTC. Live KV market prices are active and the 6-chain scanner resumes automatically.'
+      :'No analyzed alerts in the current window yet. Scanner runs every minute across 6 chains.';
+    a.innerHTML='<div class="none"><p>'+msg+'</p></div>';
+    b.textContent=data.stale?'kv-cache':'0 alerts';return;
+  }
+  b.textContent=data.alerts.length+' alerts';
   a.innerHTML=data.alerts.map(al=>{
-    const sig=al.signal||'neutral';
+    const sig=(al.signal||'neutral').toLowerCase();
     const cls=sig==='bullish'?'bull':sig==='bearish'?'bear':'neut';
-    const emoji=sig==='bullish'?'📈':sig==='bearish'?'📉':'⚪';
-    const chain=al.chain||'btc';
-    const icon=chain.toLowerCase()==='btc'?'₿':'⟠';
-    const tagCls='tag-'+chain.toLowerCase();
-    const confPct=al.confidence!=null?Math.round(al.confidence*100)+'%':'—';
-    const txTag=al.tx_type==='exchange_inflow'?' → exchange':al.tx_type==='exchange_outflow'?' ← exchange':'';
+    const sigCls=sig==='bullish'?'sig-bull':sig==='bearish'?'sig-bear':'sig-neut';
+    const chain=(al.chain||'btc').toUpperCase();
+    const confPct=al.confidence!=null?Math.round(al.confidence*100)+'% conf':'';
+    const txTag=al.tx_type==='exchange_inflow'?'exchange deposit':al.tx_type==='exchange_outflow'?'exchange withdrawal':al.tx_type==='exchange_internal'?'exchange internal':'wallet transfer';
     const targetAddr=al.whale||al.to||'';
-    const linkUrl='wallet.html?addr='+encodeURIComponent(targetAddr)+(chain?'&chain='+chain.toLowerCase():'');
+    const linkUrl='wallet.html?addr='+encodeURIComponent(targetAddr)+'&chain='+encodeURIComponent(chain.toLowerCase());
     return '<a href="'+linkUrl+'" style="text-decoration:none;color:inherit;display:block">'+
       '<div class="ace '+cls+'"><div class="ace-grid">'+
-      '<i class="ace-icon">'+icon+'</i>'+
-      '<div class="ace-body"><div class="ace-hl">'+esc(al.headline||'Whale move detected')+'</div><div class="ace-why">'+esc(al.interpretation||'')+'</div></div>'+
-      '<div class="ace-right"><span class="ace-amt">'+fmt(al.usd_value)+' '+al.symbol+'</span><span><span class="tag-chain '+tagCls+'">'+chain.toUpperCase()+'</span>'+esc(txTag)+'</span></div></div>'+
-      '<div class="ace-ft"><span>'+emoji+' '+sig.charAt(0).toUpperCase()+sig.slice(1)+'</span><span>'+confPct+'</span><span>'+ago(al.detected_at)+'</span><span style="margin-left:auto;color:var(--a);font-weight:510">View Graph & Fraud Score →</span></div></div></a>';
+      '<div class="ace-body"><div class="ace-hl">'+esc(al.headline||'Large transfer detected')+'</div><div class="ace-why">'+esc(al.interpretation||'')+'</div></div>'+
+      '<div class="ace-right"><span class="ace-amt">'+fmt(al.usd_value)+' '+esc(al.symbol)+'</span><span class="tag-chain">'+esc(chain)+' · '+esc(txTag)+'</span></div></div>'+
+      '<div class="ace-ft"><span class="'+sigCls+'">'+esc(sig.toUpperCase())+'</span>'+(confPct?'<span>'+confPct+'</span>':'')+'<span>'+ago(al.detected_at)+'</span><span style="margin-left:auto;color:var(--accent)">Inspect wallet graph →</span></div></div></a>';
   }).join('');
 }
 
 async function poll(){
   try{
     const r=await fetch(API);
-    if(!r.ok)throw Error('http '+r.status);
-    render(await r.json());
-    document.getElementById('dot').className='dot live';
-    document.getElementById('dotTxt').textContent='live';
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    render(data);
+    document.getElementById('dot').className=data.stale?'dot stale':'dot live';
+    document.getElementById('dotTxt').textContent=data.stale?'cached':'live';
   }catch(e){
-    document.getElementById('dot').className='dot stale';
-    document.getElementById('dotTxt').textContent='offline';
-    const hint = BASE_API.includes('<your-account>')
-      ? '<div class="err">API not configured. Add <b>?api=https://your-worker.workers.dev</b> to the URL, or set <b>window.SONAR_API</b>.</div>'
-      : '<div class="err">Could not reach scanner. The worker may be sleeping.</div>';
-    document.getElementById('alerts').innerHTML=hint;
+    document.getElementById('dot').className='dot off';
+    document.getElementById('dotTxt').textContent='retrying';
+    try{
+      const hr=await fetch(`${BASE_API}/health`);
+      if(hr.ok){
+        const h=await hr.json();
+        render({ok:false,stale:!!h.d1_safe_mode,alerts:[],market:{btc_price:h.btc_price,eth_price:h.eth_price,fear_greed:h.fear_greed}});
+        document.getElementById('dot').className='dot stale';
+        document.getElementById('dotTxt').textContent=h.d1_safe_mode?'kv-cache':'live';
+        return;
+      }
+    }catch(_){}
+    document.getElementById('alerts').innerHTML='<div class="err">Unable to reach SONAR worker ('+esc(e.message)+'). Retrying automatically…</div>';
   }
 }
 
-function start(){poll();tid=setInterval(poll,POLL_S*1000)}
+function start(){poll();setInterval(poll,POLL_S*1000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 </script>
 </body>
