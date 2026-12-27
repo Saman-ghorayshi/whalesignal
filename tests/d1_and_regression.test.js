@@ -10,7 +10,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { extractCandidatesBTC, scanChain } from "../src/scanner.js";
+import { extractCandidatesBTC, scanChain, dedupeWhaleCandidates } from "../src/scanner.js";
+import { storeCandles } from "../src/price.js";
+import { runAggregation } from "../src/news.js";
 import { fetchHandler } from "../src/bot.js";
 import { clearD1SafeMode } from "../src/worker-utils.js";
 
@@ -174,4 +176,87 @@ test("wallet_labels/exchanges.json has valid address formats and zero BIP-173 te
       }
     }
   }
+});
+
+test("dedupeWhaleCandidates collapses duplicate (chain, tx_hash, symbol) keeping max usd_value", () => {
+  const out = dedupeWhaleCandidates([
+    { chain: "eth", tx_hash: "0xaaa", symbol: "USDC", usd_value: 600_000, amount: 600_000 },
+    { chain: "eth", tx_hash: "0xaaa", symbol: "USDC", usd_value: 1_500_000, amount: 1_500_000 },
+    { chain: "eth", tx_hash: "0xaaa", symbol: "ETH", usd_value: 700_000, amount: 250 },
+    { chain: "base", tx_hash: "0xaaa", symbol: "USDC", usd_value: 550_000, amount: 550_000 },
+  ]);
+  assert.equal(out.length, 3);
+  const ethUsdc = out.find((x) => x.chain === "eth" && x.symbol === "USDC");
+  assert.equal(ethUsdc.usd_value, 1_500_000);
+});
+
+test("storeCandles writes only incremental candles after KV cursor is seeded", async () => {
+  const kv = new Map();
+  let inserts = 0;
+  let prunes = 0;
+  const env = {
+    KV: {
+      async get(k) { return kv.get(k) ?? null; },
+      async put(k, v) { kv.set(k, v); },
+    },
+    DB: {
+      prepare(sql) {
+        return {
+          bind() { return this; },
+          _sql: sql,
+          async run() { if (sql.includes("DELETE FROM prices")) prunes++; return { success: true, meta: { changes: 0 } }; },
+        };
+      },
+      async batch(stmts) {
+        inserts += stmts.length;
+        return stmts.map(() => ({ success: true, meta: { changes: 1 } }));
+      },
+    },
+  };
+  const baseT = 1_798_000_000_000;
+  const klines = Array.from({ length: 120 }, (_, i) => ({ t: baseT + i * 3_600_000, o: 1, h: 2, l: 1, c: 2, v: 10 }));
+  const r1 = await storeCandles(env, "BTC", klines, baseT + 600_000 * 1);
+  assert.equal(r1.written, 120);
+  assert.equal(r1.pruned, false);
+  inserts = 0;
+  const r2 = await storeCandles(env, "BTC", klines, baseT + 600_000 * 2);
+  assert.equal(r2.written, 2, "must only upsert the last closed + open candle");
+  assert.equal(inserts, 2);
+  const r3 = await storeCandles(env, "BTC", klines, 600_000 * 6);
+  assert.equal(r3.pruned, true);
+  assert.equal(prunes, 1);
+});
+
+test("runAggregation skips URLs already recorded in KV news_seen_urls_v1", async () => {
+  const kv = new Map();
+  let insertedRows = 0;
+  const env = {
+    KV: {
+      async get(k) { return kv.get(k) ?? null; },
+      async put(k, v) { kv.set(k, v); },
+    },
+    DB: {
+      prepare(sql) {
+        return {
+          sql,
+          bind() { return this; },
+          async all() { return { results: [] }; },
+          async run() { return { success: true, meta: { changes: 0 } }; },
+        };
+      },
+      async batch(stmts) {
+        for (const s of stmts) if (s.sql.includes("INSERT OR IGNORE INTO news")) insertedRows++;
+        return stmts.map(() => ({ success: true, meta: { changes: 1 } }));
+      },
+    },
+  };
+  const extra = [
+    { url: "https://example.com/a", title: "BTC ETF inflow hits high", summary: "btc", source: "Test", weight: 1, publishedAt: Date.now() },
+    { url: "https://example.com/b", title: "ETH gas drops sharply", summary: "eth", source: "Test", weight: 1, publishedAt: Date.now() },
+  ];
+  await runAggregation(env, [], extra);
+  assert.equal(insertedRows, 2);
+  insertedRows = 0;
+  await runAggregation(env, [], extra);
+  assert.equal(insertedRows, 0, "second tick with same URLs must send 0 INSERT OR IGNORE statements");
 });

@@ -440,12 +440,30 @@ export async function runAggregation(env, sources = null, extraItems = []) {
     console.warn("[news] cluster prefetch failed:", e.message);
   }
 
+  // KV-backed seen-URL ring buffer avoids re-running INSERT OR IGNORE on every
+  // feed item every 5 min (D1 bills 1 rowWritten even when ignored).
+  const NEWS_SEEN_KEY = "news_seen_urls_v1";
+  const NEWS_SEEN_MAX = 1500;
+  let persistedSeenList = [];
+  if (env.KV?.get) {
+    try {
+      const raw = await env.KV.get(NEWS_SEEN_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) persistedSeenList = parsed;
+    } catch {}
+  }
+  const persistedSeen = new Set(persistedSeenList);
+  const newSeenUrls = [];
+
   let inserted = 0, duplicates = 0;
   const stmts = [];
   const seenUrls = new Set();
   for (const it of items) {
     if (!it.url || seenUrls.has(it.url)) continue;
+    const clippedUrl = it.url.slice(0, 500);
     seenUrls.add(it.url);
+    if (persistedSeen.has(clippedUrl)) continue;
+    newSeenUrls.push(clippedUrl);
     const symbols = tagSymbols(`${it.title} ${it.summary}`);
     const topics = tagTopics(`${it.title} ${it.summary}`);
     const sentiment = scoreSentiment(`${it.title} ${it.summary}`);
@@ -465,25 +483,36 @@ export async function runAggregation(env, sources = null, extraItems = []) {
         `INSERT OR IGNORE INTO news (url, title, source, published_at, symbols, sentiment, importance, created_at, topics, cluster_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
-        it.url.slice(0, 500), it.title.slice(0, 300), it.source,
+        clippedUrl, it.title.slice(0, 300), it.source,
         it.publishedAt, paddedSymbols(symbols), +sentiment.toFixed(3), +importance.toFixed(3), now,
         paddedSymbols(topics), cid
       )
     );
   }
   // Batched inserts (chunks of 50 stay well under D1 batch limits).
+  let batchHadError = false;
   for (let i = 0; i < stmts.length; i += 50) {
     try {
       const res = await env.DB.batch(stmts.slice(i, i + 50));
       for (const r of res) inserted += r.meta?.changes || 0;
     } catch (e) {
+      batchHadError = true;
+      if (isD1LockedError(e)) await noteD1Lock(env);
       console.warn("[news] batch insert failed:", e.message);
     }
   }
-  // prune: keep 7 days
-  try {
-    await env.DB.prepare("DELETE FROM news WHERE created_at < ?").bind(now - 7 * 86400000).run();
-  } catch {}
+  if (!batchHadError && newSeenUrls.length > 0 && env.KV?.put) {
+    try {
+      const merged = [...persistedSeenList, ...newSeenUrls].slice(-NEWS_SEEN_MAX);
+      await env.KV.put(NEWS_SEEN_KEY, JSON.stringify(merged), { expirationTtl: 7 * 86400 });
+    } catch {}
+  }
+  // prune: keep 7 days (run once per hour instead of every 5 min)
+  if (Math.floor(now / 300000) % 12 === 0) {
+    try {
+      await env.DB.prepare("DELETE FROM news WHERE created_at < ?").bind(now - 7 * 86400000).run();
+    } catch {}
+  }
   // KV cache: hottest 40 of the last 24h for the analyst fast path.
   // Throttled to every ~10 min (KV writes are budgeted at 1k/day on free).
   try {

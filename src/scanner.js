@@ -334,6 +334,44 @@ export function filterWhales(candidates, minUsd) {
   return candidates.filter((c) => Number.isFinite(c.usd_value) && c.usd_value >= minUsd);
 }
 
+/**
+ * Deduplicate whale candidates by the DB UNIQUE key (chain, tx_hash, symbol),
+ * keeping the largest usd_value transfer. Prevents emitting hundreds of
+ * conflicted INSERT OR IGNORE statements for multi-log router/DEX txs
+ * (Cloudflare D1 bills 1 rowWritten even on ignored conflicts).
+ */
+export function dedupeWhaleCandidates(candidates) {
+  const best = new Map();
+  for (const c of candidates) {
+    const key = `${c.chain}|${c.tx_hash}|${c.symbol}`;
+    const prev = best.get(key);
+    if (!prev || (c.usd_value || 0) > (prev.usd_value || 0)) {
+      best.set(key, c);
+    }
+  }
+  return Array.from(best.values());
+}
+
+const SEEN_TX_MAX = 1000;
+async function loadSeenWhaleKeys(env, chain) {
+  if (!env.KV?.get) return { list: [], set: new Set(), dirty: false };
+  try {
+    const raw = await env.KV.get(`scanner_seen:${chain}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+    return { list, set: new Set(list), dirty: false };
+  } catch {
+    return { list: [], set: new Set(), dirty: false };
+  }
+}
+async function saveSeenWhaleKeys(env, chain, cache) {
+  if (!cache?.dirty || !env.KV?.put) return;
+  try {
+    await env.KV.put(`scanner_seen:${chain}`, JSON.stringify(cache.list.slice(-SEEN_TX_MAX)), { expirationTtl: 7 * 86400 });
+    cache.dirty = false;
+  } catch {}
+}
+
 // ─── interestingness score ──────────────────────────────────────────
 //
 // Pure 0-100 heuristic. Gates the AI queue: >= SCORE_THRESHOLD → Gemini,
@@ -1203,6 +1241,7 @@ export async function scanChain(env, chain, market, budget = null, sharedWalletM
   }
 
   const walletMap = sharedWalletMap || await loadWalletMap(env);
+  const seenCache = await loadSeenWhaleKeys(env, chain);
 
   let cursor = state.last_block + 1;
   let lastPersisted = state.last_block;
@@ -1255,13 +1294,18 @@ export async function scanChain(env, chain, market, budget = null, sharedWalletM
       }
 
       const all = [...candidates, ...erc20];
-      const whales = classifyWhales(filterWhales(all, minUsd), walletMap);
+      const whales = dedupeWhaleCandidates(classifyWhales(filterWhales(all, minUsd), walletMap));
 
       for (const w of whales) {
+        const seenKey = `${w.tx_hash}|${w.symbol}`;
+        if (seenCache.set.has(seenKey)) continue;
         try {
           const fromKey = String(w.from_address).toLowerCase();
           const walletInfo = walletMap.get(fromKey) ?? null;
           const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, null, market);
+          seenCache.set.add(seenKey);
+          seenCache.list.push(seenKey);
+          seenCache.dirty = true;
           if (inserted) blockNew++;
         } catch (e) {
           console.warn(`[scanner:${chain}] insert failed for ${w.tx_hash}:`, e.message);
@@ -1288,6 +1332,7 @@ export async function scanChain(env, chain, market, budget = null, sharedWalletM
     // counter, as a successful tick should. Offset is untouched.
     await persistState(env, chain, lastPersisted, state.tx_offset || 0, 0);
   }
+  await saveSeenWhaleKeys(env, chain, seenCache);
   return { chain, processed, newWhales: newlyCounted, primed: false };
 }
 
@@ -1383,21 +1428,28 @@ export async function scanTron(env, market, budget = null, sharedWalletMap = nul
   }
 
   const walletMap = sharedWalletMap || await loadWalletMap(env);
+  const seenCache = await loadSeenWhaleKeys(env, chain);
   const candidates = extractCandidatesTRON(events);
-  const whales = classifyWhales(filterWhales(candidates, minUsd), walletMap);
+  const whales = dedupeWhaleCandidates(classifyWhales(filterWhales(candidates, minUsd), walletMap));
 
   let newWhales = 0;
   let maxTs = sinceMs;
   for (const w of whales) {
+    const seenKey = `${w.tx_hash}|${w.symbol}`;
+    if (seenCache.set.has(seenKey)) continue;
     try {
       const fromKey = String(w.from_address).toLowerCase();
       const walletInfo = walletMap.get(fromKey) ?? null;
       const inserted = await insertWhaleAndQueue(env, w, walletMap, walletInfo, null, market);
+      seenCache.set.add(seenKey);
+      seenCache.list.push(seenKey);
+      seenCache.dirty = true;
       if (inserted) newWhales++;
     } catch (e) {
       console.warn(`[scanner:tron] whale insert failed:`, e.message);
     }
   }
+  await saveSeenWhaleKeys(env, chain, seenCache);
   // Advance the watermark past everything we saw (even sub-threshold —
   // re-fetching them every tick would be pure waste).
   for (const c of candidates) {

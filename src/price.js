@@ -117,10 +117,22 @@ export function detectEvents(snap) {
   return events;
 }
 
-async function storeCandles(env, symbol, klines) {
-  const now = Date.now();
-  // batch insert (D1 batch is efficient for ~100 rows)
-  const stmts = klines.slice(-120).map((k) =>
+export async function storeCandles(env, symbol, klines, now = Date.now()) {
+  if (!klines || klines.length === 0) return { written: 0, pruned: false };
+  const window = klines.slice(-120);
+  const kvKey = `price_last_t:${symbol}`;
+  let lastT = null;
+  if (env.KV?.get) {
+    try {
+      const raw = await env.KV.get(kvKey);
+      const parsed = raw != null ? Number(raw) : NaN;
+      if (Number.isFinite(parsed) && parsed > 0) lastT = parsed;
+    } catch {}
+  }
+  // Only upsert candles from the last closed timestamp forward (usually 2 rows
+  // instead of re-writing all 120 historical rows every 10 minutes — ~60x fewer D1 writes).
+  const toWrite = lastT != null ? window.filter((k) => k.t >= lastT) : window;
+  const stmts = toWrite.map((k) =>
     env.DB.prepare(
       `INSERT OR REPLACE INTO prices (symbol, timeframe, t, o, h, l, c, v)
        VALUES (?, '1h', ?, ?, ?, ?, ?, ?)`
@@ -130,8 +142,19 @@ async function storeCandles(env, symbol, klines) {
   for (let i = 0; i < stmts.length; i += 50) {
     await env.DB.batch(stmts.slice(i, i + 50));
   }
-  // prune old candles
-  await env.DB.prepare("DELETE FROM prices WHERE t < ?").bind(now - CANDLE_KEEP_MS).run();
+  if (env.KV?.put && window.length >= 2) {
+    const closedT = window[window.length - 2].t;
+    if (Number.isFinite(closedT) && (lastT == null || closedT > lastT)) {
+      try { await env.KV.put(kvKey, String(closedT), { expirationTtl: 7 * 86400 }); } catch {}
+    }
+  }
+  // Prune old candles once per hour instead of every 10-minute tick.
+  let pruned = false;
+  if (Math.floor(now / 600000) % 6 === 0) {
+    await env.DB.prepare("DELETE FROM prices WHERE t < ?").bind(now - CANDLE_KEEP_MS).run();
+    pruned = true;
+  }
+  return { written: toWrite.length, pruned };
 }
 
 async function recordEvents(env, symbol, events) {
@@ -176,6 +199,7 @@ export async function runPriceTick(env) {
       const recorded = await recordEvents(env, sym, events);
       newEvents.push(...recorded.map((e) => ({ symbol: sym, ...e })));
     } catch (e) {
+      if (isD1LockedError(e)) await noteD1Lock(env);
       console.warn(`[price] tick failed for ${sym}:`, e.message);
     }
   }
