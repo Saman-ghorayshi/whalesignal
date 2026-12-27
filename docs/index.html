@@ -1,105 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>SONAR — Multi-Chain On-Chain Whale Intelligence</title>
 <meta name="description" content="6-chain serverless whale intelligence across Bitcoin, Ethereum, Solana, TRON, BSC, and Base — live on Cloudflare Workers, D1, and Queues.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%230c0b0a' stroke='%23d4a359' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%23d4a359'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23030912' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<link rel="stylesheet" href="sonar-glass.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0b0a09;--surface:#131210;--raised:#1b1916;
-  --t1:#f5f2eb;--t2:#cbc5b9;--t3:#8c8578;--t4:#615b51;
-  --accent:#d4a359;--accent-soft:rgba(212,163,89,0.12);
-  --green:#34d399;--red:#f87171;--amber:#f59e0b;
-  --border:rgba(245,242,235,0.09);--border-sub:rgba(245,242,235,0.05);
-  --r:10px;--r-sm:6px;
-  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Consolas,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+.feed-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr); gap: 20px; align-items: start; }
+#alerts { display: flex; flex-direction: column; gap: 11px; }
+.ace { padding: 18px 20px; text-decoration: none; color: inherit; display: block; transition: transform 180ms var(--ease-glass), border-color 180ms var(--ease-glass), background 180ms var(--ease-glass); }
+.ace:hover { transform: translateY(-2px); border-color: var(--glass-rim-strong); background: var(--glass-bg-raised); }
+.bull { border-left: 3px solid var(--green); }
+.bear { border-left: 3px solid var(--red); }
+.neut { border-left: 3px solid var(--accent); }
+.ace-grid { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.ace-hl { font-size: 15px; font-weight: 600; color: var(--t1); line-height: 1.38; margin-bottom: 5px; }
+.ace-why { font-size: 13px; color: var(--t3); line-height: 1.55; }
+.ace-right { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.ace-amt { font-family: var(--mono); font-size: 15.5px; font-weight: 600; color: var(--t1); white-space: nowrap; }
+.ace-ft { font-family: var(--mono); font-size: 11px; color: var(--t4); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--glass-border-sub); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.pulse-rail { position: sticky; top: 82px; display: flex; flex-direction: column; gap: 14px; }
+.rail-card { padding: 18px; }
+.rail-head { display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.fg-gauge { display: flex; flex-direction: column; align-items: center; }
+.fg-svg { width: 100%; max-width: 220px; height: auto; }
+.chain-list { display: flex; flex-direction: column; gap: 7px; }
+.chain-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--glass-bg-well); border: 1px solid var(--glass-border-sub); }
+.chain-row .nm { font-family: var(--mono); font-weight: 600; color: var(--t1); display: inline-flex; align-items: center; gap: 7px; }
+.chain-row .vl { font-family: var(--mono); font-size: 11.5px; color: var(--t3); }
+.quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (max-width: 920px) {
+  .feed-layout { grid-template-columns: 1fr; }
+  .pulse-rail { position: static; }
 }
-html{font-size:16px}
-body{
-  font-family:var(--sans);background:var(--bg);color:var(--t2);line-height:1.58;
-  -webkit-font-smoothing:antialiased;min-height:100vh;
-}
-.con{max-width:980px;margin:0 auto;padding:0 24px}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-header{position:sticky;top:0;z-index:50;background:rgba(11,10,9,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border-sub)}
-.hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;max-width:980px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--t1);letter-spacing:0.06em;text-decoration:none;text-transform:uppercase}
-.logo-mark{width:18px;height:18px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center}
-.logo-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.nav{display:flex;align-items:center;gap:18px;font-size:13px}
-.nav a{color:var(--t3);text-decoration:none;transition:color .16s}
-.nav a:hover,.nav a.active{color:var(--t1)}
-.hdr-r{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t3);font-family:var(--mono)}
-.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
-.dot.live{background:var(--green)}
-.dot.stale{background:var(--amber)}
-.dot.off{background:var(--red)}
-
-.hero{padding:56px 0 34px;border-bottom:1px solid var(--border-sub);margin-bottom:28px}
-.hero-kicker{font-family:var(--mono);font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
-.hero h1{font-size:clamp(30px,5.2vw,52px);font-weight:600;color:var(--t1);line-height:1.06;letter-spacing:-0.03em;max-width:740px;margin-bottom:14px}
-.hero p{font-size:15px;color:var(--t3);max-width:600px;margin-bottom:22px}
-.chains{display:flex;flex-wrap:wrap;gap:8px}
-.chain-chip{font-family:var(--mono);font-size:11px;color:var(--t2);border:1px solid var(--border);background:var(--surface);padding:4px 10px;border-radius:999px}
-
-.cbar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:32px}
-.ctr{background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r);padding:14px 16px}
-.ctr-l{font-family:var(--mono);font-size:10px;color:var(--t4);text-transform:uppercase;letter-spacing:0.1em}
-.ctr-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;color:var(--t1);line-height:1.2;margin-top:4px}
-.ctr-sub{font-size:12px;color:var(--t3);margin-top:2px}
-
-.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px}
-.sec-title{font-size:15px;font-weight:600;color:var(--t1);letter-spacing:-0.01em}
-.sec-badge{font-size:12px;color:var(--t3);font-family:var(--mono)}
-.notice{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);color:#fcd34d;border-radius:var(--r-sm);padding:10px 14px;font-size:13px;margin-bottom:16px;display:none}
-.notice.show{display:block}
-
-#alerts{display:flex;flex-direction:column;gap:10px;margin-bottom:56px}
-.ace{
-  background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r);
-  padding:18px 20px;transition:border-color .16s,background .16s;
-}
-.ace:hover{border-color:var(--border);background:var(--raised)}
-.bull{border-left:3px solid var(--green)}
-.bear{border-left:3px solid var(--red)}
-.neut{border-left:3px solid var(--accent)}
-.ace-grid{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.ace-body{flex:1;min-width:0}
-.ace-hl{font-size:15px;font-weight:600;color:var(--t1);line-height:1.35;margin-bottom:5px}
-.ace-why{font-size:13.5px;color:var(--t3);line-height:1.55}
-.ace-right{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.ace-amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;color:var(--t1)}
-.tag-chain{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
-.ace-ft{font-family:var(--mono);font-size:11.5px;color:var(--t4);margin-top:12px;padding-top:10px;border-top:1px solid var(--border-sub);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.sig-bull{color:var(--green)}.sig-bear{color:var(--red)}.sig-neut{color:var(--t3)}
-
-.none{text-align:center;padding:56px 16px;color:var(--t3);background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r)}
-.err{text-align:center;padding:36px 16px;color:var(--red);background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.22);border-radius:var(--r);font-size:14px}
-
-footer{border-top:1px solid var(--border-sub);padding:28px 0 44px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
-footer a{color:var(--t3);text-decoration:none}footer a:hover{color:var(--t1)}
-@media(max-width:720px){
-  .cbar{grid-template-columns:repeat(2,1fr)}
-  .nav{display:none}
-  .ace-grid{flex-direction:column}
-  .ace-right{align-items:flex-start;text-align:left}
+@media (max-width: 640px) {
+  .ace-grid { flex-direction: column; }
+  .ace-right { align-items: flex-start; text-align: left; }
 }
 </style>
 </head>
 <body>
 <header>
   <div class="hdr">
-    <a href="index.html" class="logo"><span class="logo-mark"></span>SONAR</a>
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
     <nav class="nav" aria-label="Portal sections">
       <a href="index.html" class="active">Live Feed</a>
       <a href="stats.html">Stats</a>
       <a href="history.html">History</a>
+      <a href="wallet.html">Wallet</a>
       <a href="monitor.html">Monitor</a>
       <a href="content.html">Studio</a>
     </nav>
@@ -107,36 +64,81 @@ footer a{color:var(--t3);text-decoration:none}footer a:hover{color:var(--t1)}
   </div>
 </header>
 
-<div class="con">
-  <section class="hero">
-    <div class="hero-kicker">Multi-Chain On-Chain Telemetry · Cloudflare Workers + D1</div>
-    <h1>Large on-chain transfers, attributed and verified in real time.</h1>
-    <p>Scans Bitcoin, Ethereum, Solana, TRON, BSC, and Base every minute. Filters noise, tags exchange hot/cold wallets, fuses technicals with news, and broadcasts directional intelligence.</p>
-    <div class="chains">
-      <span class="chain-chip">BTC</span>
-      <span class="chain-chip">ETH</span>
-      <span class="chain-chip">SOL</span>
-      <span class="chain-chip">TRON</span>
-      <span class="chain-chip">BSC</span>
-      <span class="chain-chip">BASE</span>
-      <span class="chain-chip">8 Serverless Workers</span>
+<main class="con">
+  <section class="art-hero">
+    <img src="assets/hero-abyss.svg" alt="" class="art-hero-bg" aria-hidden="true">
+    <div class="art-hero-inner">
+      <div class="hero-kicker">Abyssal Hydrophone · 8 Cloudflare Workers</div>
+      <h1 class="display-serif">Whale liquidity, <em>attributed</em> in real time.</h1>
+      <p class="hero-lead">Scans Bitcoin, Ethereum, Solana, TRON, BSC, and Base every minute. Filters noise, tags exchange hot/cold wallets, fuses technicals with news, and broadcasts verified on-chain moves.</p>
+      <div class="chains">
+        <span class="chain-chip">BTC</span>
+        <span class="chain-chip">ETH</span>
+        <span class="chain-chip">SOL</span>
+        <span class="chain-chip">TRON</span>
+        <span class="chain-chip">BSC</span>
+        <span class="chain-chip">BASE</span>
+      </div>
     </div>
   </section>
 
-  <div class="cbar" id="market">
-    <div class="ctr"><div class="ctr-l">BTC / USD</div><div class="ctr-v">—</div></div>
-    <div class="ctr"><div class="ctr-l">ETH / USD</div><div class="ctr-v">—</div></div>
-    <div class="ctr"><div class="ctr-l">Fear &amp; Greed</div><div class="ctr-v">—</div><div class="ctr-sub">/100</div></div>
-    <div class="ctr"><div class="ctr-l">Feed Status</div><div class="ctr-v" id="feedState">—</div><div class="ctr-sub" id="feedSub">polling 30s</div></div>
-  </div>
+  <section class="kpi-grid-4" aria-label="Live market telemetry">
+    <div class="ctr"><div class="ctr-l">BTC / USD</div><div class="ctr-v" id="kBtc">—</div><div class="ctr-sub">Live KV cache</div></div>
+    <div class="ctr"><div class="ctr-l">ETH / USD</div><div class="ctr-v" id="kEth">—</div><div class="ctr-sub">Live KV cache</div></div>
+    <div class="ctr"><div class="ctr-l">All-Time Volume</div><div class="ctr-v" id="kVol">—</div><div class="ctr-sub" id="kWhales">tracked transfers</div></div>
+    <div class="ctr"><div class="ctr-l">Fear &amp; Greed</div><div class="ctr-v" id="kFg">—</div><div class="ctr-sub" id="kFgLbl">Market regime</div></div>
+  </section>
 
   <div class="notice" id="staleNotice"></div>
 
-  <div class="sec-hd">
-    <h2 class="sec-title">Recent Analyzed Whale Moves</h2>
-    <span class="sec-badge" id="badge">—</span>
+  <div class="feed-layout">
+    <div>
+      <div class="sec-hd" style="margin-top:0">
+        <h2 class="sec-title">Recent Analyzed Whale Moves</h2>
+        <span class="sec-badge" id="badge">polling…</span>
+      </div>
+      <div id="alerts"><div class="none">Connecting to live SONAR worker…</div></div>
+    </div>
+
+    <aside class="pulse-rail" aria-label="Market regime and chain pulse">
+      <div class="glass-panel rail-card">
+        <div class="rail-head"><span>Sentiment Gauge</span><span id="fgBadge">—</span></div>
+        <div class="fg-gauge">
+          <svg viewBox="0 0 220 124" class="fg-svg" role="img" aria-label="Fear and Greed gauge">
+            <defs>
+              <linearGradient id="fgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="50%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <path d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="rgba(148,197,224,0.16)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="url(#fgGrad)" stroke-width="14" stroke-linecap="round"/>
+            <circle id="fgNeedleDot" cx="22" cy="104" r="8" fill="#ecfeff" stroke="#030912" stroke-width="3"/>
+            <text id="fgNum" x="110" y="92" text-anchor="middle" fill="var(--t1)" font-family="JetBrains Mono, monospace" font-size="30" font-weight="600">—</text>
+            <text id="fgRegime" x="110" y="113" text-anchor="middle" fill="var(--t3)" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600">Loading regime</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="glass-panel rail-card">
+        <div class="rail-head"><span>6-Chain Pulse</span><a href="monitor.html" style="color:var(--accent);text-decoration:none">Monitor →</a></div>
+        <div class="chain-list" id="chainPulse">
+          <div class="chain-row"><span class="nm">Loading scanners…</span><span class="vl">—</span></div>
+        </div>
+      </div>
+
+      <div class="glass-panel rail-card">
+        <div class="rail-head"><span>Explore Instruments</span></div>
+        <div class="quick-links">
+          <a class="btn ghost" href="stats.html">Observatory</a>
+          <a class="btn ghost" href="history.html">Archive</a>
+          <a class="btn ghost" href="wallet.html">Forensics</a>
+          <a class="btn ghost" href="content.html">Creator Studio</a>
+        </div>
+      </div>
+    </aside>
   </div>
-  <div id="alerts"><div class="none"><p>Connecting to live SONAR worker…</p></div></div>
 
   <footer>
     <div>
@@ -148,89 +150,143 @@ footer a{color:var(--t3);text-decoration:none}footer a:hover{color:var(--t1)}
     </div>
     <div class="mono">Saman Ghorayshi · Cloudflare Workers · Informational only</div>
   </footer>
-</div>
+</main>
 
-<script>
-const BASE_API = window.SONAR_API;
-const API = `${BASE_API}/latest?limit=10`;
-const POLL_S = 30;
+<script type="module">
+import { roll } from "./lib/text-motion.js";
 
-function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n}
-function ago(ts){if(!ts)return'';const s=Math.max(0,Math.floor((Date.now()-ts)/1000));if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+const API = window.SONAR_API;
+const fmt = (n) => {
+  if (n == null) return "—";
+  if (Math.abs(n) >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (Math.abs(n) >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (Math.abs(n) >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  return "$" + n;
+};
+const ago = (ts) => {
+  if (!ts) return "";
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return s + "s ago";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+};
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
 
-function render(data){
-  const m=document.getElementById('market');
-  const a=document.getElementById('alerts');
-  const b=document.getElementById('badge');
-  const notice=document.getElementById('staleNotice');
-  if(data.stale){
-    notice.textContent='Serving cached snapshot while D1 free-tier daily quota refreshes at 00:00 UTC.';
-    notice.classList.add('show');
-  }else{
-    notice.classList.remove('show');
-  }
-
-  const mk=data.market||{};
-  m.innerHTML=[
-    '<div class="ctr"><div class="ctr-l">BTC / USD</div><div class="ctr-v">'+(mk.btc_price?'$'+Math.round(Number(mk.btc_price)).toLocaleString('en-US'):'—')+'</div><div class="ctr-sub">Live KV cache</div></div>',
-    '<div class="ctr"><div class="ctr-l">ETH / USD</div><div class="ctr-v">'+(mk.eth_price?'$'+Math.round(Number(mk.eth_price)).toLocaleString('en-US'):'—')+'</div><div class="ctr-sub">Live KV cache</div></div>',
-    '<div class="ctr"><div class="ctr-l">Fear &amp; Greed</div><div class="ctr-v">'+(mk.fear_greed??'—')+'</div><div class="ctr-sub">Market regime</div></div>',
-    '<div class="ctr"><div class="ctr-l">Feed Status</div><div class="ctr-v">'+(data.stale?'Cached':'Online')+'</div><div class="ctr-sub">'+(data.alerts?data.alerts.length+' recent alerts':'0 alerts')+'</div></div>',
-  ].join('');
-
-  if(!data.ok||!data.alerts||!data.alerts.length){
-    const msg=data.stale
-      ?'D1 free-tier daily quota refreshes at 00:00 UTC. Live KV market prices are active and the 6-chain scanner resumes automatically.'
-      :'No analyzed alerts in the current window yet. Scanner runs every minute across 6 chains.';
-    a.innerHTML='<div class="none"><p>'+msg+'</p></div>';
-    b.textContent=data.stale?'kv-cache':'0 alerts';return;
-  }
-  b.textContent=data.alerts.length+' alerts';
-  a.innerHTML=data.alerts.map(al=>{
-    const sig=(al.signal||'neutral').toLowerCase();
-    const cls=sig==='bullish'?'bull':sig==='bearish'?'bear':'neut';
-    const sigCls=sig==='bullish'?'sig-bull':sig==='bearish'?'sig-bear':'sig-neut';
-    const chain=(al.chain||'btc').toUpperCase();
-    const confPct=al.confidence!=null?Math.round(al.confidence*100)+'% conf':'';
-    const txTag=al.tx_type==='exchange_inflow'?'exchange deposit':al.tx_type==='exchange_outflow'?'exchange withdrawal':al.tx_type==='exchange_internal'?'exchange internal':'wallet transfer';
-    const targetAddr=al.whale||al.to||'';
-    const linkUrl='wallet.html?addr='+encodeURIComponent(targetAddr)+'&chain='+encodeURIComponent(chain.toLowerCase());
-    return '<a href="'+linkUrl+'" style="text-decoration:none;color:inherit;display:block">'+
-      '<div class="ace '+cls+'"><div class="ace-grid">'+
-      '<div class="ace-body"><div class="ace-hl">'+esc(al.headline||'Large transfer detected')+'</div><div class="ace-why">'+esc(al.interpretation||'')+'</div></div>'+
-      '<div class="ace-right"><span class="ace-amt">'+fmt(al.usd_value)+' '+esc(al.symbol)+'</span><span class="tag-chain">'+esc(chain)+' · '+esc(txTag)+'</span></div></div>'+
-      '<div class="ace-ft"><span class="'+sigCls+'">'+esc(sig.toUpperCase())+'</span>'+(confPct?'<span>'+confPct+'</span>':'')+'<span>'+ago(al.detected_at)+'</span><span style="margin-left:auto;color:var(--accent)">Inspect wallet graph →</span></div></div></a>';
-  }).join('');
+function updateGauge(val) {
+  if (val == null || Number.isNaN(Number(val))) return;
+  const v = Math.max(0, Math.min(100, Number(val)));
+  const theta = Math.PI * (1 - v / 100);
+  const cx = 110 + 88 * Math.cos(theta);
+  const cy = 104 - 88 * Math.sin(theta);
+  const dot = document.getElementById("fgNeedleDot");
+  if (dot) { dot.setAttribute("cx", cx.toFixed(1)); dot.setAttribute("cy", cy.toFixed(1)); }
+  const label = v <= 24 ? "Extreme Fear" : v <= 44 ? "Fear" : v <= 55 ? "Neutral" : v <= 75 ? "Greed" : "Extreme Greed";
+  document.getElementById("fgNum").textContent = String(Math.round(v));
+  document.getElementById("fgRegime").textContent = label;
+  document.getElementById("fgBadge").textContent = `${Math.round(v)} / 100`;
+  document.getElementById("kFgLbl").textContent = label;
 }
 
-async function poll(){
-  try{
-    const r=await fetch(API);
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const data=await r.json();
-    render(data);
-    document.getElementById('dot').className=data.stale?'dot stale':'dot live';
-    document.getElementById('dotTxt').textContent=data.stale?'cached':'live';
-  }catch(e){
-    document.getElementById('dot').className='dot off';
-    document.getElementById('dotTxt').textContent='retrying';
-    try{
-      const hr=await fetch(`${BASE_API}/health`);
-      if(hr.ok){
-        const h=await hr.json();
-        render({ok:false,stale:!!h.d1_safe_mode,alerts:[],market:{btc_price:h.btc_price,eth_price:h.eth_price,fear_greed:h.fear_greed}});
-        document.getElementById('dot').className='dot stale';
-        document.getElementById('dotTxt').textContent=h.d1_safe_mode?'kv-cache':'live';
-        return;
+function renderAlerts(alerts) {
+  const box = document.getElementById("alerts");
+  const badge = document.getElementById("badge");
+  if (!alerts || !alerts.length) {
+    box.innerHTML = `<div class="none">No analyzed alerts in the current window. Live KV prices remain active.</div>`;
+    badge.textContent = "0 alerts";
+    return;
+  }
+  badge.textContent = `${alerts.length} live alerts`;
+  box.innerHTML = alerts.map((al) => {
+    const sig = (al.signal || "neutral").toLowerCase();
+    const cls = sig === "bullish" ? "bull" : sig === "bearish" ? "bear" : "neut";
+    const sigCls = sig === "bullish" ? "sig-bull" : sig === "bearish" ? "sig-bear" : "sig-neut";
+    const chain = (al.chain || "eth").toUpperCase();
+    const txTag = al.tx_type === "exchange_inflow" ? "inflow" : al.tx_type === "exchange_outflow" ? "outflow" : "transfer";
+    const targetAddr = al.whale || al.to || "";
+    const href = `wallet.html?addr=${encodeURIComponent(targetAddr)}&chain=${encodeURIComponent(chain.toLowerCase())}`;
+    return `
+      <a class="ace ${cls}" href="${href}">
+        <div class="ace-grid">
+          <div>
+            <div class="ace-hl">${esc(al.headline || "Large transfer detected")}</div>
+            <div class="ace-why">${esc(al.interpretation || "On-chain movement detected by SONAR scanner.")}</div>
+          </div>
+          <div class="ace-right">
+            <span class="ace-amt">${fmt(al.usd_value)} ${esc(al.symbol)}</span>
+            <span class="tag-chain">${esc(chain)} · ${esc(txTag)}</span>
+          </div>
+        </div>
+        <div class="ace-ft">
+          <span class="${sigCls}">${esc(sig.toUpperCase())}</span>
+          ${al.confidence != null ? `<span>${Math.round(al.confidence * 100)}% conf</span>` : ""}
+          <span>${ago(al.detected_at)}</span>
+          <span style="margin-left:auto;color:var(--accent)">Inspect graph →</span>
+        </div>
+      </a>`;
+  }).join("");
+}
+
+function renderChains(data) {
+  const el = document.getElementById("chainPulse");
+  const chains = data?.chains || [];
+  if (!chains.length) return;
+  el.innerHTML = chains.map((c) => {
+    const st = c.status === "healthy" ? "live" : "stale";
+    return `<div class="chain-row">
+      <span class="nm"><span class="dot ${st}"></span>${esc(String(c.chain || "").toUpperCase())}</span>
+      <span class="vl">${Number(c.total_whales || 0).toLocaleString()} tx · #${Number(c.last_block || 0).toLocaleString()}</span>
+    </div>`;
+  }).join("");
+}
+
+async function load() {
+  try {
+    const [latestRes, statsRes, overviewRes] = await Promise.allSettled([
+      fetch(`${API}/latest?limit=10`).then((r) => r.ok ? r.json() : Promise.reject(r.status)),
+      fetch(`${API}/stats`).then((r) => r.ok ? r.json() : Promise.reject(r.status)),
+      fetch(`${API}/intel?view=overview`).then((r) => r.ok ? r.json() : Promise.reject(r.status)),
+    ]);
+
+    if (latestRes.status === "fulfilled") {
+      const d = latestRes.value;
+      const mk = d.market || {};
+      if (mk.btc_price) roll(document.getElementById("kBtc"), "$" + Math.round(Number(mk.btc_price)).toLocaleString("en-US"));
+      if (mk.eth_price) roll(document.getElementById("kEth"), "$" + Math.round(Number(mk.eth_price)).toLocaleString("en-US"));
+      if (mk.fear_greed != null) {
+        roll(document.getElementById("kFg"), String(Math.round(Number(mk.fear_greed))));
+        updateGauge(mk.fear_greed);
       }
-    }catch(_){}
-    document.getElementById('alerts').innerHTML='<div class="err">Unable to reach SONAR worker ('+esc(e.message)+'). Retrying automatically…</div>';
+      renderAlerts(d.alerts || []);
+      const notice = document.getElementById("staleNotice");
+      if (d.stale) {
+        notice.textContent = "Serving cached KV snapshot while D1 free-tier daily quota refreshes at 00:00 UTC.";
+        notice.classList.add("show");
+      } else {
+        notice.classList.remove("show");
+      }
+      document.getElementById("dot").className = d.stale ? "dot stale" : "dot live";
+      document.getElementById("dotTxt").textContent = d.stale ? "kv-cache" : "live";
+    } else {
+      document.getElementById("dot").className = "dot off";
+      document.getElementById("dotTxt").textContent = "retrying";
+    }
+
+    if (statsRes.status === "fulfilled") {
+      const s = statsRes.value;
+      roll(document.getElementById("kVol"), fmt(s.total_volume));
+      document.getElementById("kWhales").textContent = `${Number(s.total_whales || 0).toLocaleString("en-US")} tracked whales`;
+    }
+    if (overviewRes.status === "fulfilled") {
+      renderChains(overviewRes.value.data);
+    }
+  } catch (e) {
+    document.getElementById("alerts").innerHTML = `<div class="err">Unable to reach SONAR worker (${esc(e.message)}).</div>`;
   }
 }
 
-function start(){poll();setInterval(poll,POLL_S*1000)}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+load();
+setInterval(load, 45000);
 </script>
 </body>
 </html>

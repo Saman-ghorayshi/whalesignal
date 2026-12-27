@@ -1,50 +1,222 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SONAR Monitor</title>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SONAR — 8-Worker System Monitor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23030912' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<link rel="stylesheet" href="sonar-glass.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-body{font-family:system-ui;background:#0a0e14;color:#e6e6e6;margin:0;padding:16px}
-h1{font-size:20px;margin:0 0 16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-.card{background:#11161d;border:1px solid #1e2836;border-radius:8px;padding:12px}
-.card h3{margin:0 0 8px;font-size:14px;color:#8b9bb4}
-.ok{color:#3fb950}.warn{color:#d29922}.err{color:#f85149}
-.row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
-button{background:#1f6feb;color:#fff;border:0;border-radius:6px;padding:8px 16px;margin:0 0 16px;cursor:pointer}
-#updated{color:#8b9bb4;font-size:12px}
-</style></head><body>
-<h1>🐋 SONAR Monitor</h1>
-<button onclick="load()">Refresh</button> <span id="updated"></span>
-<div class="grid">
-<div class="card"><h3>Chain Health</h3><div id="health">…</div></div>
-<div class="card"><h3>System Overview</h3><div id="overview">…</div></div>
-<div class="card"><h3>API Status</h3><div id="status">…</div></div>
-<div class="card"><h3>Top Movers (24h)</h3><div id="movers">…</div></div>
-</div>
+.topo-card { padding: 20px; margin-bottom: 20px; overflow-x: auto; }
+.topo-svg { width: 100%; min-width: 700px; height: auto; display: block; }
+.t-node rect { fill: var(--glass-bg-well); stroke: var(--glass-rim); stroke-width: 1.4; }
+.t-node.is-ok rect { stroke: var(--green); }
+.t-node.is-warn rect { stroke: var(--amber); }
+.t-lbl { fill: var(--t1); font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; }
+.t-sub { fill: var(--t3); font-family: "Plus Jakarta Sans", sans-serif; font-size: 10px; }
+.t-edge { fill: none; stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1.6; stroke-dasharray: 5 5; }
+
+.chain-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.ch-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.ch-top { display: flex; align-items: center; justify-content: space-between; }
+.ch-name { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--t1); }
+.ch-pill { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+.ch-kv { display: flex; justify-content: space-between; font-size: 12px; color: var(--t3); border-top: 1px solid var(--glass-border-sub); padding-top: 6px; }
+.ch-kv strong { font-family: var(--mono); color: var(--t1); font-weight: 600; }
+
+.diag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.diag-card { padding: 18px; }
+.diag-card h3 { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.diag-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; border-bottom: 1px solid var(--glass-border-sub); }
+.diag-row:last-child { border-bottom: none; }
+.diag-row strong { font-family: var(--mono); color: var(--t1); }
+
+@media (max-width: 900px) { .chain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .diag-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .chain-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html">Live Feed</a>
+      <a href="stats.html">Stats</a>
+      <a href="history.html">History</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="monitor.html" class="active">Monitor</a>
+      <a href="content.html">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live" id="dot"></span><span id="updated">loading…</span></div>
+  </div>
+</header>
+
+<main class="con">
+  <section class="art-hero" style="padding:28px 34px">
+    <img src="assets/hero-abyss.svg" alt="" class="art-hero-bg" aria-hidden="true">
+    <div class="art-hero-inner">
+      <div class="hero-kicker">Infrastructure Diagnostics · 8 Serverless Workers</div>
+      <h1 class="display-serif">Pipeline <em>Topology</em> &amp; Chain Health</h1>
+      <p class="hero-lead">Live status across Cloudflare Workers, D1 quota safeguards, KV price caches, queue consumers, and all six blockchain scanners.</p>
+      <div class="chains"><button class="btn" id="refreshBtn" type="button">Refresh Live Probes</button></div>
+    </div>
+  </section>
+
+  <!-- 8-Worker SVG Topology -->
+  <div class="sec-hd" style="margin-top:0">
+    <h2 class="sec-title">8-Worker Cloudflare Architecture</h2>
+    <span class="sec-badge">D1 + KV + 2 Queues</span>
+  </div>
+  <section class="glass-panel topo-card">
+    <svg viewBox="0 0 920 220" class="topo-svg" role="img" aria-label="8-Worker Cloudflare topology diagram">
+      <path d="M 135 66 L 200 66" class="t-edge"/>
+      <path d="M 335 66 L 400 66" class="t-edge"/>
+      <path d="M 535 66 L 600 66" class="t-edge"/>
+      <path d="M 735 66 L 785 66" class="t-edge"/>
+      <path d="M 268 100 L 268 140" class="t-edge"/>
+      <path d="M 468 100 L 468 140" class="t-edge"/>
+      <path d="M 668 100 L 668 140" class="t-edge"/>
+
+      <g class="t-node is-ok" transform="translate(10,32)">
+        <rect width="125" height="68" rx="10"/><text x="62" y="25" text-anchor="middle" class="t-lbl">6 CHAINS</text><text x="62" y="42" text-anchor="middle" class="t-sub" style="font-size:9px">BTC · ETH · SOL</text><text x="62" y="55" text-anchor="middle" class="t-sub" style="font-size:9px">TRX · BSC · BASE</text>
+      </g>
+      <g class="t-node is-warn" id="nodeScanner" transform="translate(200,32)">
+        <rect width="135" height="68" rx="10"/><text x="67" y="30" text-anchor="middle" class="t-lbl">scanner</text><text x="67" y="48" text-anchor="middle" class="t-sub">1-min cron → D1/Q1</text>
+      </g>
+      <g class="t-node is-ok" transform="translate(400,32)">
+        <rect width="135" height="68" rx="10"/><text x="67" y="30" text-anchor="middle" class="t-lbl">analyst</text><text x="67" y="48" text-anchor="middle" class="t-sub">Q1 consumer + LLM</text>
+      </g>
+      <g class="t-node is-ok" id="nodeBot" transform="translate(600,32)">
+        <rect width="135" height="68" rx="10"/><text x="67" y="30" text-anchor="middle" class="t-lbl">bot API</text><text x="67" y="48" text-anchor="middle" class="t-sub">HTTP + TG + Q2</text>
+      </g>
+      <g class="t-node is-ok" transform="translate(785,32)">
+        <rect width="125" height="68" rx="10"/><text x="62" y="30" text-anchor="middle" class="t-lbl">PORTAL</text><text x="62" y="48" text-anchor="middle" class="t-sub">6 Glass Views</text>
+      </g>
+
+      <g class="t-node is-ok" transform="translate(10,140)">
+        <rect width="165" height="58" rx="10"/><text x="82" y="25" text-anchor="middle" class="t-lbl">price + news</text><text x="82" y="42" text-anchor="middle" class="t-sub">KV OHLCV &amp; RSS feeds</text>
+      </g>
+      <g class="t-node is-ok" transform="translate(200,140)">
+        <rect width="135" height="58" rx="10"/><text x="67" y="25" text-anchor="middle" class="t-lbl">Cloudflare D1</text><text x="67" y="42" text-anchor="middle" class="t-sub" id="d1Sub">covering idx v013</text>
+      </g>
+      <g class="t-node is-ok" transform="translate(400,140)">
+        <rect width="135" height="58" rx="10"/><text x="67" y="25" text-anchor="middle" class="t-lbl">sentiment</text><text x="67" y="42" text-anchor="middle" class="t-sub">F&amp;G · Funding · ETF</text>
+      </g>
+      <g class="t-node is-ok" transform="translate(600,140)">
+        <rect width="135" height="58" rx="10"/><text x="67" y="25" text-anchor="middle" class="t-lbl">eval + health</text><text x="67" y="42" text-anchor="middle" class="t-sub">1h/6h/24h + Watchdog</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- 6-Chain Scanner Grid -->
+  <div class="sec-hd">
+    <h2 class="sec-title">6-Chain Scanner Status</h2>
+    <span class="sec-badge" id="chainCountBadge">—</span>
+  </div>
+  <section class="chain-grid" id="chainGrid">
+    <div class="glass-panel ch-card">Loading live chain diagnostics…</div>
+  </section>
+
+  <!-- D1 Quota & KV Cache Diagnostics -->
+  <div class="diag-grid">
+    <section class="glass-panel diag-card">
+      <h3>D1 Quota &amp; Safe-Mode Guard</h3>
+      <div class="diag-row"><span>Safe Mode Status</span><strong id="dSafe">—</strong></div>
+      <div class="diag-row"><span>Read Optimization</span><strong style="color:var(--green)">7.27M → 252K/day (~28×)</strong></div>
+      <div class="diag-row"><span>Tracked Whales</span><strong id="dWhales">—</strong></div>
+      <div class="diag-row"><span>Cumulative Volume</span><strong id="dVol">—</strong></div>
+    </section>
+
+    <section class="glass-panel diag-card">
+      <h3>Live KV Market Cache</h3>
+      <div class="diag-row"><span>BTC / USD</span><strong id="dBtc">—</strong></div>
+      <div class="diag-row"><span>ETH / USD</span><strong id="dEth">—</strong></div>
+      <div class="diag-row"><span>Fear &amp; Greed Index</span><strong id="dFg">—</strong></div>
+      <div class="diag-row"><span>Market Cache Age</span><strong id="dAge">—</strong></div>
+    </section>
+  </div>
+
+  <footer>
+    <div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="mono">SONAR Watchdog · Live Worker Probes</div>
+  </footer>
+</main>
+
 <script>
-const API=window.SONAR_API;
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
-async function load(){
-  document.getElementById('updated').textContent='loading…';
-  try{
-    const [h,o,s,m]=await Promise.all([
-      fetch(API+"/intel?view=health").then(r=>r.json()),
-      fetch(API+"/intel?view=overview").then(r=>r.json()),
-      fetch(API+"/intel?view=status").then(r=>r.json()),
-      fetch(API+"/intel?view=movers").then(r=>r.json()),
+const API = window.SONAR_API;
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+const fmtAge = (sec) => {
+  if (sec == null) return "—";
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  return `${(sec / 3600).toFixed(1)}h ago`;
+};
+const fmtVol = (n) => n == null ? "—" : "$" + (Number(n) / 1e9).toFixed(2) + "B";
+
+async function load() {
+  document.getElementById("updated").textContent = "probing…";
+  try {
+    const [hRes, oRes, sRes] = await Promise.allSettled([
+      fetch(`${API}/health`).then((r) => r.json()),
+      fetch(`${API}/intel?view=overview`).then((r) => r.json()),
+      fetch(`${API}/stats`).then((r) => r.json()),
     ]);
-    document.getElementById('health').innerHTML=(h.data||[]).map(c=>
-      `<div class="row"><span>${esc(c.chain)}</span><span class="${c.status==='healthy'?'ok':c.status==='stale'?'warn':'err'}">${esc(c.status)}${c.errors?` (${c.errors}e)`:''}</span></div>`).join('');
-    const ov=o.data||{};
-    document.getElementById('overview').innerHTML=
-      `<div class="row"><span>Chains</span><span>${(ov.chains||[]).length}</span></div>`+
-      `<div class="row"><span>Stablecoin net</span><span>$${((ov.stablecoin_supply||{}).net_supply_change||0).toLocaleString()}</span></div>`;
-    document.getElementById('status').innerHTML=(s.data||[]).map(a=>
-      `<div class="row"><span>${esc(a.name)}</span><span class="${a.status==='ok'?'ok':'warn'}">${esc(a.status)}</span></div>`).join('');
-    document.getElementById('movers').innerHTML=(m.data||[]).slice(0,5).map(w=>
-      `<div class="row"><span>${esc(w.chain)} ${esc(w.symbol)}</span><span>$${Math.round(w.usd_value/1e6)}M</span></div>`).join('');
-    document.getElementById('updated').textContent='updated '+new Date().toLocaleTimeString();
-  }catch(e){document.getElementById('updated').textContent='error: '+e.message}
+
+    if (hRes.status === "fulfilled") {
+      const h = hRes.value;
+      const safe = Boolean(h.d1_safe_mode);
+      document.getElementById("dSafe").textContent = safe ? "ACTIVE (resets 00:00 UTC)" : "NORMAL";
+      document.getElementById("dSafe").style.color = safe ? "var(--amber)" : "var(--green)";
+      document.getElementById("dBtc").textContent = h.btc_price ? "$" + Number(h.btc_price).toLocaleString("en-US") : "—";
+      document.getElementById("dEth").textContent = h.eth_price ? "$" + Number(h.eth_price).toLocaleString("en-US") : "—";
+      document.getElementById("dFg").textContent = h.fear_greed != null ? `${h.fear_greed} / 100` : "—";
+      const ageS = h.market_updated_at ? Math.max(0, Math.floor((Date.now() - h.market_updated_at) / 1000)) : null;
+      document.getElementById("dAge").textContent = fmtAge(ageS);
+      document.getElementById("d1Sub").textContent = safe ? "safe-mode (KV)" : "covering idx v013";
+      document.getElementById("nodeScanner").className = safe ? "t-node is-warn" : "t-node is-ok";
+    }
+
+    if (sRes.status === "fulfilled") {
+      const s = sRes.value;
+      document.getElementById("dWhales").textContent = Number(s.total_whales || 0).toLocaleString("en-US");
+      document.getElementById("dVol").textContent = fmtVol(s.total_volume);
+    }
+
+    if (oRes.status === "fulfilled" && oRes.value?.data?.chains) {
+      const chains = oRes.value.data.chains;
+      document.getElementById("chainCountBadge").textContent = `${chains.length} chains monitored`;
+      document.getElementById("chainGrid").innerHTML = chains.map((c) => {
+        const isOk = c.status === "healthy";
+        const pillCls = isOk ? "pill-bull" : "pill-neut";
+        return `
+          <article class="glass-panel ch-card">
+            <div class="ch-top">
+              <span class="ch-name">${esc(String(c.chain || "").toUpperCase())}</span>
+              <span class="ch-pill ${pillCls}">${esc(c.status || "stale")}</span>
+            </div>
+            <div class="ch-kv"><span>Last Block</span><strong>#${Number(c.last_block || 0).toLocaleString("en-US")}</strong></div>
+            <div class="ch-kv"><span>Whales Indexed</span><strong>${Number(c.total_whales || 0).toLocaleString("en-US")}</strong></div>
+            <div class="ch-kv"><span>Last Scan Age</span><strong>${fmtAge(c.last_scan_age_s)}</strong></div>
+            <div class="ch-kv"><span>Errors</span><strong style="color:${c.errors ? 'var(--red)' : 'var(--green)'}">${Number(c.errors || 0)}</strong></div>
+          </article>`;
+      }).join("");
+    }
+
+    document.getElementById("dot").className = "dot live";
+    document.getElementById("updated").textContent = new Date().toLocaleTimeString("en-US");
+  } catch (e) {
+    document.getElementById("dot").className = "dot off";
+    document.getElementById("updated").textContent = "offline";
+  }
 }
-load();setInterval(load,60000);
-</script></body></html>
+
+document.getElementById("refreshBtn").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

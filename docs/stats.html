@@ -1,137 +1,389 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SONAR — Stats</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🐋</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,510;14..32,590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>SONAR — Oceanographic Data Observatory</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23030912' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<link rel="stylesheet" href="sonar-glass.css">
+<link rel="stylesheet" href="lib/chart-motion.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#08090a;--panel:#0f1011;--card:rgba(255,255,255,0.025);--card-hover:rgba(255,255,255,0.04);--t1:#f7f8f8;--t2:#d0d6e0;--t3:#8a8f98;--t4:#62666d;--a:#7170ff;--a-bg:#5e6ad2;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--border:rgba(255,255,255,0.08);--border-sub:rgba(255,255,255,0.04);--r:8px;--r-sm:6px}
-html{font-size:16px}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t2);line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:'cv01','ss03';min-height:100vh}
-.con{max-width:960px;margin:0 auto;padding:0 24px}
-@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-header{position:sticky;top:0;z-index:50;background:rgba(8,9,13,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border-sub)}
-.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:960px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:590;color:var(--t1);letter-spacing:-.3px}
-.logo i{font-size:22px;font-style:normal}
-.hdr-r{display:flex;align-items:center;gap:8px}
-.dot{width:5px;height:5px;border-radius:50%;display:inline-block}
-.dot.live{background:var(--green)} .dot.stale{background:var(--amber)}
-.hdr-r .t{font-size:12px;color:var(--t3);font-weight:400}
-.nav-links{display:flex;gap:16px;align-items:center}
-.nav-links a{font-size:13px;color:var(--t3);text-decoration:none;transition:color .2s}
-.nav-links a:hover{color:var(--t2)}
-.hero{padding:48px 0 24px;text-align:center}
-.hero h1{font-size:clamp(24px,5vw,40px);font-weight:510;color:var(--t1);letter-spacing:-1px;margin-bottom:8px}
-.hero p{font-size:14px;color:var(--t3);max-width:480px;margin:0 auto}
-.cbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:32px}
-.ctr{background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:16px 20px;min-width:120px;text-align:left;animation:fi .35s ease}
-.ctr-l{font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px}
-.ctr-v{font-size:26px;font-weight:590;color:var(--t1);line-height:1.1;margin-top:2px;font-family:JetBrains Mono,monospace}
-.ctr-sub{font-size:12px;color:var(--t3);margin-top:1px}
-.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
-.sec-title{font-size:15px;font-weight:510;color:var(--t1);letter-spacing:-.2px}
-.sec-badge{font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace}
-.sig-bar{display:flex;gap:10px;margin-bottom:32px}
-.sig-pill{flex:1;background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;gap:10px}
-.sig-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-.sig-dot.b{background:var(--green)} .sig-dot.r{background:var(--red)} .sig-dot.n{background:var(--amber)}
-.sig-lbl{font-size:13px;color:var(--t3)}
-.sig-num{font-size:20px;font-weight:590;color:var(--t1);margin-left:auto;font-family:JetBrains Mono,monospace}
-.tbl{width:100%;border-collapse:collapse;margin-bottom:32px;font-size:13px}
-.tbl th{text-align:left;font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border-sub)}
-.tbl td{padding:8px 12px;color:var(--t2);border-bottom:1px solid var(--border-sub)}
-.tbl td.mono{font-family:JetBrains Mono,monospace}
-.chart-wrap{background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:20px;margin-bottom:32px;height:260px;position:relative}
-.none{text-align:center;padding:60px 0;color:var(--t3)}
-.none .e{font-size:52px;display:block;margin-bottom:12px}
-.none p{font-size:14px;max-width:340px;margin:0 auto}
-.err{text-align:center;padding:48px 0;color:var(--red);font-size:14px}
-footer{border-top:1px solid var(--border-sub);padding:32px 0 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
-footer a{color:var(--t3);font-weight:510;text-decoration:none;transition:color .2s}footer a:hover{color:var(--t2)}
-.ft-mono{font-family:JetBrains Mono,monospace;font-size:12px}
-@media(max-width:640px){.con{padding:0 16px}.hdr{padding:12px 16px}.cbar{gap:6px}.ctr{min-width:calc(50% - 6px)}.sig-bar{flex-direction:column}}
+.obs-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.85fr); gap: 18px; margin-bottom: 20px; align-items: stretch; }
+.chart-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.chart-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.chart-top h2 { font-size: 15px; font-weight: 600; color: var(--t1); }
+.cm-chart { position: relative; width: 100%; }
+.cm-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; outline: none; }
+.cm-chart svg:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }
+.cm-line { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cm-area { stroke: none; }
+.cm-guide { stroke: color-mix(in srgb, var(--accent) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; pointer-events: none; }
+.cm-dot { fill: var(--accent); stroke: var(--cm-surface); stroke-width: 2.2; opacity: 0; pointer-events: none; }
+.cm-dot.end { opacity: 1; }
+.cm-tip { position: absolute; top: 8px; left: 0; pointer-events: none; opacity: 0; background: var(--cm-pop); border: 1px solid var(--glass-rim-strong); border-radius: 8px; padding: 7px 11px; font-family: var(--mono); font-size: 11.5px; color: var(--t1); box-shadow: 0 10px 26px rgba(0,0,0,0.45); white-space: nowrap; }
+
+/* Donut Signal Breakdown */
+.donut-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; flex: 1; }
+.donut-svg { width: 196px; height: 196px; }
+.donut-seg { fill: none; stroke-width: 22; transition: opacity 200ms var(--ease-glass); cursor: pointer; }
+.donut-seg.is-dim { opacity: 0.22; }
+.sig-legend { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.sig-leg-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 1px solid var(--glass-border-sub); background: var(--glass-bg-well); color: var(--t2); border-radius: 9px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 13px; transition: opacity 180ms, border-color 180ms; }
+.sig-leg-btn:hover { border-color: var(--glass-rim-strong); }
+.sig-leg-btn[aria-pressed="false"] { opacity: 0.45; }
+.sig-leg-l { display: inline-flex; align-items: center; gap: 8px; }
+.sig-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.sig-num { font-family: var(--mono); font-weight: 600; color: var(--t1); }
+
+/* Symbol Bar Race */
+.race-list { display: flex; flex-direction: column; gap: 10px; }
+.race-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 9px; background: var(--glass-bg-well); border: 1px solid var(--glass-border-sub); }
+.race-sym { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--t1); }
+.race-track { height: 16px; border-radius: 4px; background: rgba(148, 197, 224, 0.08); overflow: hidden; }
+.race-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transform-origin: left center; transition: transform 480ms cubic-bezier(.65,0,.25,1); }
+.race-val { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--t1); text-align: right; white-space: nowrap; }
+
+.lb-empty { padding: 24px; text-align: center; color: var(--t3); font-size: 13px; border: 1px dashed var(--glass-rim); border-radius: 10px; background: var(--glass-bg-well); }
+.lb-empty strong { color: var(--t1); display: block; margin-bottom: 4px; }
+
+@media (max-width: 920px) { .obs-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .race-row { grid-template-columns: 56px 1fr 78px; gap: 8px; } }
 </style>
 </head>
 <body>
-<header><div class="hdr"><span class="logo"><i>🐋</i> SONAR</span><div class="nav-links"><a href="index.html">Live Feed</a><a href="stats.html" style="color:var(--t1)">Stats</a><a href="history.html">History</a><a href="monitor.html">Monitor</a><a href="content.html">Studio</a></div><div class="hdr-r"><span class="dot live" id="dot"></span><span class="t" id="dotTxt">loading</span></div></div></header>
-<div class="con">
-<section class="hero"><h1>Stats Dashboard</h1><p>Aggregate whale activity, signal breakdown, and hourly volume across BTC, ETH, SOL, TRON, BSC, and Base.</p></section>
-<div class="cbar" id="stats-cards"></div>
-<div class="sec-hd"><h2 class="sec-title">Signal Breakdown</h2></div>
-<div class="sig-bar" id="sig-bar"></div>
-<div class="sec-hd"><h2 class="sec-title">Hourly Activity (24h)</h2><span class="sec-badge" id="chart-badge">—</span></div>
-<div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
-<div class="sec-hd"><h2 class="sec-title">Top Symbols</h2></div>
-<table class="tbl"><thead><tr><th>Symbol</th><th>Whales</th><th>Volume</th></tr></thead><tbody id="sym-tbody"></tbody></table>
-<div class="sec-hd"><h2 class="sec-title">🎯 Prediction Leaderboard</h2><span class="sec-badge" id="lb-badge">—</span></div>
-<div class="cbar" id="lb-cards"></div>
-<div class="sec-hd"><h2 class="sec-title">By Motive</h2></div>
-<table class="tbl"><thead><tr><th>Motive</th><th>Calls</th><th>Accuracy</th></tr></thead><tbody id="lb-motive"></tbody></table>
-<footer><div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="monitor.html">Monitor</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div><div class="ft-mono">SONAR Stats</div></footer>
-</div>
-<script>
-const BASE_API=window.SONAR_API;
-const API=`${BASE_API}/stats`;const POLL_S=60;let chart;
-const EVAL_API=`${BASE_API}/leaderboard`;
-function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n}
-function pct(n,h){return n?((100*h/n).toFixed(1)+'%'):'—'}
-function renderLeaderboard(b){
-  const badge=document.getElementById('lb-badge');
-  if(!b||!b.total){badge.textContent='no scored calls yet';return;}
-  badge.textContent=b.total+' scored calls';
-  const hz=b.by_horizon||{};
-  const cards=Object.keys(hz).map(h=>({l:h+' Accuracy',v:pct(hz[h].n,hz[h].hits),sub:hz[h].hits+'/'+hz[h].n+' hits'}));
-  document.getElementById('lb-cards').innerHTML=cards.map(c=>'<div class="ctr"><div class="ctr-l">'+c.l+'</div><div class="ctr-v">'+c.v+'</div><div class="ctr-sub">'+c.sub+'</div></div>').join('');
-  const mot=b.by_motive||{};
-  const rows=Object.keys(mot).sort((a,c)=>mot[c].n-mot[a].n).map(m=>'<tr><td>'+esc(m)+'</td><td class="mono">'+mot[m].n+'</td><td class="mono">'+pct(mot[m].n,mot[m].hits)+'</td></tr>');
-  document.getElementById('lb-motive').innerHTML=rows.join('')||'<tr><td colspan="3" style="text-align:center;color:var(--t3)">No motive data yet</td></tr>';
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html">Live Feed</a>
+      <a href="stats.html" class="active">Stats</a>
+      <a href="history.html">History</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="monitor.html">Monitor</a>
+      <a href="content.html">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live" id="dot"></span><span id="dotTxt">loading</span></div>
+  </div>
+</header>
+
+<main class="con">
+  <section class="art-hero">
+    <img src="assets/stats-bathymetry.svg" alt="" class="art-hero-bg" aria-hidden="true">
+    <div class="art-hero-inner">
+      <div class="hero-kicker">Chart-Motion Observatory · Live Telemetry</div>
+      <h1 class="display-serif">Volume, velocity &amp; <em>signal</em> distribution.</h1>
+      <p class="hero-lead">Interactive monotone-cubic telemetry powered by zero-dependency SVG morphing, gliding axes, and magnetic crosshair scrubbing across all 6 chains.</p>
+    </div>
+  </section>
+
+  <!-- Balanced 3x2 KPI Grid (Zero Orphan Cards) -->
+  <section class="kpi-grid-3" id="stats-cards" aria-label="Key metrics">
+    <div class="ctr"><div class="ctr-l">Total Whales</div><div class="ctr-v" id="mTotal">—</div><div class="ctr-sub">Indexed all-time</div></div>
+    <div class="ctr"><div class="ctr-l">Total Volume</div><div class="ctr-v" id="mVol">—</div><div class="ctr-sub">Cumulative USD</div></div>
+    <div class="ctr"><div class="ctr-l">Largest Transfer</div><div class="ctr-v" id="mMax">—</div><div class="ctr-sub">Peak single alert</div></div>
+    <div class="ctr"><div class="ctr-l">24h Activity</div><div class="ctr-v" id="m24h">—</div><div class="ctr-sub">Rolling window</div></div>
+    <div class="ctr"><div class="ctr-l">7d Activity</div><div class="ctr-v" id="m7d">—</div><div class="ctr-sub">Weekly velocity</div></div>
+    <div class="ctr"><div class="ctr-l">BTC Reference</div><div class="ctr-v" id="mBtc">—</div><div class="ctr-sub" id="mFg">Fear &amp; Greed —</div></div>
+  </section>
+
+  <div class="obs-grid">
+    <!-- Interactive Hourly Activity Plot (chart-motion.js) -->
+    <section class="glass-panel chart-card">
+      <div class="chart-top">
+        <div>
+          <h2>Hourly Whale Activity</h2>
+          <div class="sec-badge" id="chartBadge">waiting for buckets…</div>
+        </div>
+        <div class="seg-group" id="rangeGroup" role="group" aria-label="Time range">
+          <button type="button" class="seg-btn" data-range="12">12H</button>
+          <button type="button" class="seg-btn active" data-range="24">24H</button>
+          <button type="button" class="seg-btn" data-range="all">ALL</button>
+        </div>
+      </div>
+
+      <div class="cm-chart" id="activityChart">
+        <svg viewBox="0 0 720 264" tabindex="0" role="img" aria-label="Hourly whale activity chart">
+          <defs>
+            <linearGradient id="sonarAreaFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="sonarPlotClip"><rect x="46" y="8" width="664" height="220"/></clipPath>
+          </defs>
+          <g class="y" transform="translate(46 0)"></g>
+          <g class="x" transform="translate(0 228)"></g>
+          <g clip-path="url(#sonarPlotClip)">
+            <path class="cm-area" fill="url(#sonarAreaFade)"/>
+            <path class="cm-line"/>
+          </g>
+          <line class="cm-guide" y1="12" y2="228"/>
+          <circle class="cm-dot hover-dot" r="4.5"/>
+          <circle class="cm-dot end" r="4.5"/>
+        </svg>
+        <div class="cm-tip"></div>
+      </div>
+    </section>
+
+    <!-- Interactive Signal Donut -->
+    <section class="glass-panel chart-card">
+      <div class="chart-top">
+        <h2>Directional Signal Mix</h2>
+        <span class="sec-badge" id="sigTotal">—</span>
+      </div>
+      <div class="donut-wrap">
+        <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="Directional signal breakdown">
+          <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(148,197,224,0.12)" stroke-width="22"/>
+          <circle id="segBull" cx="100" cy="100" r="74" class="donut-seg" stroke="var(--green)" transform="rotate(-90 100 100)"/>
+          <circle id="segBear" cx="100" cy="100" r="74" class="donut-seg" stroke="var(--red)" transform="rotate(-90 100 100)"/>
+          <circle id="segNeut" cx="100" cy="100" r="74" class="donut-seg" stroke="var(--amber)" transform="rotate(-90 100 100)"/>
+          <text id="donutCenter" x="100" y="96" text-anchor="middle" fill="var(--t1)" font-family="JetBrains Mono, monospace" font-size="24" font-weight="600">—</text>
+          <text x="100" y="116" text-anchor="middle" fill="var(--t3)" font-family="Plus Jakarta Sans, sans-serif" font-size="11">Signals</text>
+        </svg>
+        <div class="sig-legend" id="sigLegend"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Top Symbols Bar Race -->
+  <section class="glass-panel chart-card" style="margin-bottom:20px">
+    <div class="chart-top">
+      <div>
+        <h2>Top Assets by Liquidity</h2>
+        <div class="sec-badge">Animated rank &amp; magnitude comparison</div>
+      </div>
+      <div class="seg-group" id="symModeGroup" role="group" aria-label="Sort metric">
+        <button type="button" class="seg-btn active" data-mode="volume">Volume ($)</button>
+        <button type="button" class="seg-btn" data-mode="count">Events</button>
+      </div>
+    </div>
+    <div class="race-list" id="symRace"></div>
+  </section>
+
+  <!-- Prediction Leaderboard -->
+  <section class="glass-panel chart-card">
+    <div class="chart-top">
+      <h2>Prediction Evaluation Leaderboard (1h / 6h / 24h)</h2>
+      <span class="sec-badge" id="lb-badge">checking…</span>
+    </div>
+    <div id="lbContent"></div>
+  </section>
+
+  <footer>
+    <div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="monitor.html">Monitor</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="mono">SONAR Observatory · chart-motion + text-motion</div>
+  </footer>
+</main>
+
+<script type="module">
+import { scale, domain, axis, series, crosshair, order } from "./lib/chart-motion.js";
+import { roll } from "./lib/text-motion.js";
+
+const API = window.SONAR_API;
+const fmt = (n) => {
+  if (n == null) return "—";
+  if (Math.abs(n) >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (Math.abs(n) >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
+  if (Math.abs(n) >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  return "$" + Math.round(n);
+};
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+
+let allHourly = [];
+let allSymbols = [];
+let currentRange = "24";
+let symMode = "volume";
+let signalCounts = { bullish: 0, bearish: 0, neutral: 0 };
+const hiddenSigs = new Set();
+
+const svg = document.querySelector("#activityChart svg");
+const chartEl = document.getElementById("activityChart");
+const X_RNG = [46, 706], Y_RNG = [228, 16];
+let xScale = scale([0, 1], X_RNG);
+let yScale = scale([0, 100], Y_RNG);
+const lineApi = series(svg.querySelector(".cm-line"), {
+  x: xScale, y: yScale,
+  area: svg.querySelector(".cm-area"),
+  dot: svg.querySelector(".end"),
+  base: Y_RNG[0],
+});
+const yAxis = axis(svg.querySelector(".y"), { scale: yScale, grid: 660, count: 4, format: (v) => String(Math.round(v)) });
+const xAxis = axis(svg.querySelector(".x"), { scale: xScale, orient: "bottom", time: true, inset: 14 });
+let crosshairMounted = false;
+
+function sliceRange(arr, range) {
+  if (!arr.length) return [];
+  if (range === "all") return arr;
+  const n = Number(range) || 24;
+  return arr.slice(-n);
 }
-async function pollLeaderboard(){try{const r=await fetch(EVAL_API);if(!r.ok)throw 0;renderLeaderboard(await r.json());}catch(e){document.getElementById('lb-badge').textContent='offline';}}
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
-function render(data){
-  if(!data){document.getElementById('stats-cards').innerHTML='<div class="none"><span class="e">🐋</span><p>No stats available. Could not connect to API.</p></div>';document.getElementById('dotTxt').textContent='offline';return;}
-  document.getElementById('dotTxt').textContent='live';
-  const m=data.market||{};
-  const cards=[
-    {l:'Total Whales',v:data.total_whales||0},
-    {l:'Total Volume',v:fmt(data.total_volume),sub:'all time'},
-    {l:'24h Count',v:data.count_24h||0},
-    {l:'7d Count',v:data.count_7d||0},
-    {l:'Largest Transfer',v:fmt(data.largest_transfer)},
-    {l:'BTC Price',v:m.btc_price?'$'+Number(m.btc_price).toLocaleString():'—',sub:'F&G '+(m.fear_greed!=null?m.fear_greed:'—')},
-  ];
-  document.getElementById('stats-cards').innerHTML=cards.map(c=>'<div class="ctr"><div class="ctr-l">'+c.l+'</div><div class="ctr-v">'+c.v+'</div>'+(c.sub?'<div class="ctr-sub">'+c.sub+'</div>':'')+'</div>').join('');
-  const sig=data.signals||{};
-  const sigs=[{cls:'b',lbl:'Bullish',n:sig.bullish||0},{cls:'r',lbl:'Bearish',n:sig.bearish||0},{cls:'n',lbl:'Neutral',n:sig.neutral||0}];
-  document.getElementById('sig-bar').innerHTML=sigs.map(s=>'<div class="sig-pill"><span class="sig-dot '+s.cls+'"></span><span class="sig-lbl">'+s.lbl+'</span><span class="sig-num">'+s.n+'</span></div>').join('');
-  const syms=data.top_symbols||[];
-  document.getElementById('sym-tbody').innerHTML=syms.length?syms.map(s=>'<tr><td>'+esc(s.symbol)+'</td><td class="mono">'+s.count+'</td><td class="mono">'+fmt(s.volume)+'</td></tr>').join(''):'<tr><td colspan="3" style="text-align:center;color:var(--t3)">Scanning on-chain blocks...</td></tr>';
-  const hourly=data.hourly||[];
-  document.getElementById('chart-badge').textContent=hourly.length?(hourly.length+' buckets'):'live 24h window';
-  let labels=[];
-  let counts=[];
-  if(hourly.length>0){
-    labels=hourly.map(h=>new Date(h.hour_bucket||h.hour||Date.now()).toLocaleTimeString('en-US',{hour:'numeric'}));
-    counts=hourly.map(h=>h.count||0);
-  }else{
-    const now=Date.now();
-    for(let i=12;i>=0;i--){
-      labels.push(new Date(now-i*2*3600000).toLocaleTimeString('en-US',{hour:'numeric'}));
-      counts.push(0);
-    }
+
+function updateActivityPlot(animate = true) {
+  const sliced = sliceRange(allHourly, currentRange);
+  if (sliced.length < 2) return;
+  const data = sliced.map((h) => [new Date(h.hour_bucket || h.hour).getTime(), Number(h.count || 0)]);
+  data.sort((a, b) => a[0] - b[0]);
+
+  xScale = scale([data[0][0], data[data.length - 1][0]], X_RNG);
+  yScale = scale(domain(data.map((d) => d[1]), { zero: true, current: animate ? yScale.domain : undefined }), Y_RNG);
+  lineApi.update(data, { x: xScale, y: yScale, duration: animate ? 480 : 0 });
+  yAxis.update(yScale);
+  xAxis.update(xScale);
+
+  document.getElementById("chartBadge").textContent = `${data.length} hourly buckets`;
+
+  if (!crosshairMounted) {
+    crosshairMounted = true;
+    crosshair(svg, {
+      count: () => lineApi.data.length,
+      at: (i) => ({ x: xScale(lineApi.data[i][0]), ys: [yScale(lineApi.data[i][1])] }),
+      guide: svg.querySelector(".cm-guide"),
+      dots: [svg.querySelector(".hover-dot")],
+      tip: chartEl.querySelector(".cm-tip"),
+      plot: { x: X_RNG[0], width: X_RNG[1] - X_RNG[0] },
+      render: (i) => {
+        const pt = lineApi.data[i];
+        if (!pt) return "";
+        const dt = new Date(pt[0]).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric" });
+        return `<div style="color:var(--t3);font-size:10.5px">${dt}</div><div><strong>${pt[1]}</strong> whale events</div>`;
+      },
+    });
   }
-  const ctx=document.getElementById('hourlyChart').getContext('2d');
-  if(chart)chart.destroy();
-  chart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Whale Events',data:counts,backgroundColor:'#7170ff',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#62666d',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#62666d',font:{size:10}},beginAtZero:true}}}});
 }
-async function poll(){try{const r=await fetch(API);if(!r.ok)throw Error('http '+r.status);render(await r.json());document.getElementById('dot').className='dot live';}catch(e){document.getElementById('dot').className='dot stale';document.getElementById('dotTxt').textContent='offline';document.getElementById('stats-cards').innerHTML='<div class="err">Could not reach the stats endpoint.</div>';}
-pollLeaderboard().catch(()=>{});}
-function start(){poll();setInterval(poll,POLL_S*1000)}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+
+function renderDonut() {
+  const C = 2 * Math.PI * 74;
+  const entries = [
+    { key: "bullish", label: "Bullish", color: "var(--green)", el: document.getElementById("segBull"), val: Number(signalCounts.bullish || 0) },
+    { key: "bearish", label: "Bearish", color: "var(--red)", el: document.getElementById("segBear"), val: Number(signalCounts.bearish || 0) },
+    { key: "neutral", label: "Neutral", color: "var(--amber)", el: document.getElementById("segNeut"), val: Number(signalCounts.neutral || 0) },
+  ];
+  const visibleSum = entries.filter((e) => !hiddenSigs.has(e.key)).reduce((a, b) => a + b.val, 0);
+  const totalAll = entries.reduce((a, b) => a + b.val, 0);
+  document.getElementById("sigTotal").textContent = `${totalAll} analyzed`;
+  document.getElementById("donutCenter").textContent = String(visibleSum);
+
+  let offset = 0;
+  entries.forEach((e) => {
+    const active = !hiddenSigs.has(e.key);
+    const len = visibleSum > 0 && active ? (e.val / visibleSum) * C : 0;
+    e.el.setAttribute("stroke-dasharray", `${len.toFixed(1)} ${C.toFixed(1)}`);
+    e.el.setAttribute("stroke-dashoffset", `${(-offset).toFixed(1)}`);
+    e.el.classList.toggle("is-dim", !active);
+    if (active) offset += len;
+  });
+
+  const leg = document.getElementById("sigLegend");
+  leg.innerHTML = entries.map((e) => `
+    <button type="button" class="sig-leg-btn" data-sig="${e.key}" aria-pressed="${!hiddenSigs.has(e.key)}">
+      <span class="sig-leg-l"><span class="sig-swatch" style="background:${e.color}"></span>${e.label}</span>
+      <span class="sig-num">${e.val}</span>
+    </button>`).join("");
+  leg.querySelectorAll(".sig-leg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.sig;
+      if (hiddenSigs.has(k)) hiddenSigs.delete(k);
+      else if (hiddenSigs.size < 2) hiddenSigs.add(k);
+      renderDonut();
+    });
+  });
+}
+
+function renderSymbolRace(animate = true) {
+  const el = document.getElementById("symRace");
+  if (!allSymbols.length) {
+    el.innerHTML = `<div class="lb-empty">No symbol breakdown available yet.</div>`;
+    return;
+  }
+  const key = symMode === "volume" ? "volume" : "count";
+  const sorted = [...allSymbols].sort((a, b) => Number(b[key] || 0) - Number(a[key] || 0)).slice(0, 8);
+  const maxVal = Math.max(1, Number(sorted[0][key] || 1));
+
+  const mutate = () => {
+    el.innerHTML = sorted.map((s) => {
+      const v = Number(s[key] || 0);
+      const ratio = Math.max(0.02, v / maxVal);
+      const display = symMode === "volume" ? fmt(v) : `${v.toLocaleString("en-US")} tx`;
+      return `
+        <div class="race-row" data-key="${esc(s.symbol)}">
+          <div class="race-sym">${esc(s.symbol)}</div>
+          <div class="race-track"><div class="race-fill" style="transform:scaleX(${ratio.toFixed(4)})"></div></div>
+          <div class="race-val">${display}</div>
+        </div>`;
+    }).join("");
+  };
+  if (animate && el.children.length > 0) order(el, mutate);
+  else mutate();
+}
+
+function renderLeaderboard(b) {
+  const badge = document.getElementById("lb-badge");
+  const box = document.getElementById("lbContent");
+  if (!b || !b.total) {
+    badge.textContent = "awaiting matured calls";
+    box.innerHTML = `<div class="lb-empty"><strong>Evaluator Standing By</strong>Calls are scored automatically at 1h, 6h, and 24h horizons once directional alerts mature.</div>`;
+    return;
+  }
+  badge.textContent = `${b.total} scored calls`;
+  const hz = b.by_horizon || {};
+  box.innerHTML = `<div class="kpi-grid-3">${Object.keys(hz).map((h) => {
+    const pct = hz[h].n ? ((100 * hz[h].hits) / hz[h].n).toFixed(1) + "%" : "—";
+    return `<div class="ctr"><div class="ctr-l">${esc(h)} Accuracy</div><div class="ctr-v">${pct}</div><div class="ctr-sub">${hz[h].hits}/${hz[h].n} hits</div></div>`;
+  }).join("")}</div>`;
+}
+
+document.getElementById("rangeGroup").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".seg-btn");
+  if (!btn) return;
+  currentRange = btn.dataset.range;
+  document.querySelectorAll("#rangeGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  updateActivityPlot(true);
+});
+
+document.getElementById("symModeGroup").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".seg-btn");
+  if (!btn) return;
+  symMode = btn.dataset.mode;
+  document.querySelectorAll("#symModeGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  renderSymbolRace(true);
+});
+
+async function load() {
+  try {
+    const [st, lb] = await Promise.all([
+      fetch(`${API}/stats`).then((r) => r.ok ? r.json() : Promise.reject(r.status)),
+      fetch(`${API}/leaderboard`).then((r) => r.ok ? r.json() : null).catch(() => null),
+    ]);
+    document.getElementById("dot").className = "dot live";
+    document.getElementById("dotTxt").textContent = "live";
+
+    roll(document.getElementById("mTotal"), Number(st.total_whales || 0).toLocaleString("en-US"));
+    roll(document.getElementById("mVol"), fmt(st.total_volume));
+    roll(document.getElementById("mMax"), fmt(st.largest_transfer));
+    roll(document.getElementById("m24h"), Number(st.count_24h || 0).toLocaleString("en-US"));
+    roll(document.getElementById("m7d"), Number(st.count_7d || 0).toLocaleString("en-US"));
+    if (st.market?.btc_price) roll(document.getElementById("mBtc"), "$" + Math.round(Number(st.market.btc_price)).toLocaleString("en-US"));
+    document.getElementById("mFg").textContent = `Fear & Greed ${st.market?.fear_greed ?? "—"}`;
+
+    allHourly = st.hourly || [];
+    allSymbols = st.top_symbols || [];
+    signalCounts = st.signals || { bullish: 0, bearish: 0, neutral: 0 };
+
+    updateActivityPlot(false);
+    renderDonut();
+    renderSymbolRace(false);
+    renderLeaderboard(lb);
+  } catch (e) {
+    document.getElementById("dot").className = "dot off";
+    document.getElementById("dotTxt").textContent = "offline";
+  }
+}
+
+load();
 </script>
-</body></html>
+</body>
+</html>

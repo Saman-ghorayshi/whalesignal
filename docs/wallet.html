@@ -1,160 +1,513 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SONAR — Wallet Intelligence & Money-Flow Graph</title>
+<title>SONAR — Forensic Wallet Explorer &amp; Flow Graph</title>
 <script src="config.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🐋</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,510;14..32,590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2322d3ee' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2322d3ee'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sonar-glass.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#08090a;--panel:#0f1011;--card:rgba(255,255,255,0.025);--card-hover:rgba(255,255,255,0.04);--t1:#f7f8f8;--t2:#d0d6e0;--t3:#8a8f98;--t4:#62666d;--a:#7170ff;--a-bg:#5e6ad2;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--border:rgba(255,255,255,0.08);--border-sub:rgba(255,255,255,0.04);--r:8px;--r-sm:6px}
-html{font-size:16px}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t2);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
-.con{max-width:1040px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:50;background:rgba(8,9,13,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border-sub)}
-.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1040px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:590;color:var(--t1);letter-spacing:-.3px;text-decoration:none}
-.logo i{font-size:22px;font-style:normal}
-.nav-links{display:flex;gap:16px;align-items:center}
-.nav-links a{font-size:13px;color:var(--t3);text-decoration:none;transition:color .2s}
-.nav-links a:hover{color:var(--t2)}
-.hero{padding:36px 0 20px}
-.wcard{background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:24px;margin-bottom:24px}
-.wcard-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.wcard-icon{font-size:28px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm);background:rgba(255,255,255,0.04);border:1px solid var(--border-sub);flex-shrink:0}
-.wcard-title{font-size:18px;font-weight:590;color:var(--t1);letter-spacing:-.3px}
-.wcard-addr{font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace;word-break:break-all}
-.badge{font-size:11px;font-weight:510;padding:3px 10px;border-radius:9999px;display:inline-block}
-.badge-exchange{background:rgba(113,112,255,0.12);color:var(--a)}
-.badge-whale{background:rgba(34,197,94,0.12);color:var(--green)}
-.badge-miner{background:rgba(245,158,11,0.12);color:var(--amber)}
-.badge-institution{background:rgba(168,85,247,0.12);color:#a855f7}
-.badge-unknown{background:rgba(255,255,255,0.06);color:var(--t3)}
-.badge-reactivated{background:rgba(59,130,246,0.12);color:#3b82f6}
-.badge-risk-low{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3)}
-.badge-risk-medium{background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.3)}
-.badge-risk-high{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
-.wcard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
-.wstat{background:rgba(255,255,255,0.02);border:1px solid var(--border-sub);border-radius:var(--r-sm);padding:12px 14px}
-.wstat-l{font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px}
-.wstat-v{font-size:18px;font-weight:590;color:var(--t1);font-family:JetBrains Mono,monospace;margin-top:2px}
-.wstat-sub{font-size:11px;color:var(--t3);margin-top:1px}
+.search-bar{
+  display:flex;
+  gap:10px;
+  margin-top:22px;
+  flex-wrap:wrap;
+  align-items:stretch;
+}
+.search-input-wrap{
+  position:relative;
+  flex:1 1 300px;
+  display:flex;
+  align-items:center;
+}
+.search-input-wrap svg{
+  position:absolute;
+  left:14px;
+  color:var(--t4);
+  pointer-events:none;
+}
+.search-input{
+  width:100%;
+  height:42px;
+  padding:0 14px 0 40px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--glass-rim);
+  background:var(--glass-bg-well);
+  color:var(--t1);
+  font-family:var(--mono);
+  font-size:12.5px;
+  outline:none;
+  transition:border-color 160ms var(--ease-glass),box-shadow 160ms var(--ease-glass);
+}
+.search-input::placeholder{color:var(--t4)}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.chain-select{
+  height:42px;
+  padding:0 12px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--glass-rim);
+  background:var(--glass-bg-well);
+  color:var(--t1);
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  outline:none;
+}
+.chain-select:focus{border-color:var(--accent)}
 
-/* Forensic Intelligence Card */
-.f-box{background:linear-gradient(180deg,rgba(255,255,255,0.03) 0%,rgba(255,255,255,0.01) 100%);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:28px}
-.f-grid{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start}
-@media(max-width:768px){.f-grid{grid-template-columns:1fr}}
-.f-meter{background:rgba(0,0,0,0.3);border:1px solid var(--border-sub);border-radius:var(--r-sm);padding:16px;text-align:center}
-.f-score{font-size:38px;font-weight:590;font-family:JetBrains Mono,monospace;line-height:1}
-.f-score-sub{font-size:11px;color:var(--t4);text-transform:uppercase;margin-top:6px;letter-spacing:1px}
+.dir-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:28px;
+}
+@media(max-width:760px){.dir-grid{grid-template-columns:1fr}}
+.whale-dir-card{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:16px 18px;
+  border-radius:var(--r);
+  border:1px solid var(--glass-rim);
+  background:var(--glass-bg);
+  backdrop-filter:blur(16px) saturate(145%);
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:var(--glass-shadow);
+  text-decoration:none;
+  color:inherit;
+  transition:transform 180ms var(--ease-glass),border-color 180ms var(--ease-glass);
+}
+.whale-dir-card:hover{
+  transform:translateY(-2px);
+  border-color:var(--glass-rim-strong);
+}
+.wdc-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wdc-id{display:flex;align-items:center;gap:10px;min-width:0}
+.wdc-icon{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  display:grid;place-items:center;
+  background:var(--accent-soft);
+  border:1px solid var(--glass-rim-strong);
+  color:var(--accent);
+}
+.wdc-addr{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdc-lbl{font-size:11.5px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdc-val{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--t1);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wdc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--t3)}
+.wdc-foot{font-size:12px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+.back-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 14px}
+.back-link{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:12px;color:var(--t3);text-decoration:none;
+  transition:color 160ms var(--ease-glass);
+}
+.back-link:hover{color:var(--accent)}
+
+.wcard{padding:22px;margin-bottom:20px}
+.wcard-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.wcard-icon{
+  width:48px;height:48px;border-radius:13px;flex-shrink:0;
+  display:grid;place-items:center;
+  background:var(--accent-soft);
+  border:1px solid var(--glass-rim-strong);
+  color:var(--accent);
+}
+.wcard-title{font-family:var(--serif);font-size:1.75rem;line-height:1.1;color:var(--t1)}
+.wcard-addr{font-size:12px;color:var(--t3);font-family:var(--mono);word-break:break-all;margin-top:3px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;
+  padding:3px 10px;border-radius:999px;letter-spacing:0.04em;text-transform:uppercase;
+}
+.badge-exchange{background:var(--accent-soft);color:var(--accent);border:1px solid var(--glass-rim-strong)}
+.badge-whale{background:var(--green-soft);color:var(--green);border:1px solid rgba(52,211,153,0.32)}
+.badge-miner,.badge-institution{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(251,191,36,0.32)}
+.badge-unknown{background:var(--glass-bg-clear);color:var(--t3);border:1px solid var(--glass-rim)}
+.badge-reactivated{background:var(--accent-soft);color:var(--accent);border:1px solid var(--glass-rim-strong)}
+.badge-risk-low{background:var(--green-soft);color:var(--green);border:1px solid rgba(52,211,153,0.35)}
+.badge-risk-medium{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(251,191,36,0.35)}
+.badge-risk-high{background:var(--red-soft);color:var(--red);border:1px solid rgba(251,113,133,0.38)}
+
+.wcard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:680px){.wcard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wstat{
+  background:var(--glass-bg-well);
+  border:1px solid var(--glass-border-sub);
+  border-radius:var(--r-sm);
+  padding:12px 14px;
+}
+.wstat-l{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--t4);text-transform:uppercase;letter-spacing:0.08em}
+.wstat-v{font-size:20px;font-weight:600;color:var(--t1);font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:4px}
+
+.f-box{padding:22px;margin-bottom:22px}
+.f-grid{display:grid;grid-template-columns:210px 1fr;gap:20px;align-items:center}
+@media(max-width:720px){.f-grid{grid-template-columns:1fr}}
+.f-meter{
+  background:var(--glass-bg-well);
+  border:1px solid var(--glass-border-sub);
+  border-radius:var(--r-sm);
+  padding:18px 14px;
+  text-align:center;
+}
+.f-score{font-size:36px;font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums;line-height:1}
+.f-score-sub{font-family:var(--mono);font-size:10px;color:var(--t4);text-transform:uppercase;margin-top:6px;letter-spacing:0.1em}
 .f-flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.flag-pill{font-size:10px;font-family:JetBrains Mono,monospace;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.05);color:var(--t2);border:1px solid var(--border-sub)}
-.flag-danger{background:rgba(239,68,68,0.15);color:#fca5a5;border-color:rgba(239,68,68,0.4)}
-.flag-warning{background:rgba(245,158,11,0.15);color:#fde68a;border-color:rgba(245,158,11,0.4)}
-.flag-good{background:rgba(34,197,94,0.15);color:#86efac;border-color:rgba(34,197,94,0.4)}
+.flag-pill{
+  font-size:10.5px;font-family:var(--mono);padding:3px 9px;border-radius:999px;
+  background:var(--glass-bg-clear);color:var(--t2);border:1px solid var(--glass-rim);
+}
+.flag-danger{background:var(--red-soft);color:var(--red);border-color:rgba(251,113,133,0.4)}
+.flag-warning{background:var(--amber-soft);color:var(--amber);border-color:rgba(251,191,36,0.4)}
+.flag-good{background:var(--green-soft);color:var(--green);border-color:rgba(52,211,153,0.4)}
+.alert-note{
+  display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 12px;
+  border-radius:var(--r-sm);font-size:12.5px;line-height:1.45;
+}
+.alert-note.danger{background:var(--red-soft);color:var(--red);border:1px solid rgba(251,113,133,0.35)}
+.alert-note.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(251,191,36,0.35)}
 
-/* Graph Visualizer */
-.graph-container{position:relative;background:#060708;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:32px}
-.graph-head{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border-sub)}
-.graph-canvas{display:block;width:100%;height:440px;cursor:grab}
+.graph-container{
+  position:relative;
+  background:var(--glass-bg-well);
+  border:1px solid var(--glass-rim);
+  border-radius:var(--r);
+  overflow:hidden;
+  box-shadow:var(--glass-shadow);
+  margin-bottom:26px;
+}
+.graph-head{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  padding:12px 16px;
+  background:var(--glass-bg-clear);
+  border-bottom:1px solid var(--glass-border-sub);
+}
+.graph-canvas{display:block;width:100%;height:420px;cursor:grab;touch-action:none}
 .graph-canvas:active{cursor:grabbing}
-.graph-legend{display:flex;gap:14px;font-size:11px;color:var(--t4)}
-.legend-item{display:flex;align-items:center;gap:6px}
-.legend-dot{width:10px;height:10px;border-radius:50%}
+.graph-legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--t3)}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.legend-dot{width:8px;height:8px;border-radius:50%}
 
-/* Tables */
-.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
-.sec-title{font-size:15px;font-weight:510;color:var(--t1);letter-spacing:-.2px}
-.tbl{width:100%;border-collapse:collapse;margin-bottom:32px;font-size:13px}
-.tbl th{text-align:left;font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border-sub)}
-.tbl td{padding:8px 12px;color:var(--t2);border-bottom:1px solid var(--border-sub)}
-.tbl td.mono{font-family:JetBrains Mono,monospace}
-.dir{display:inline-block;font-size:11px;font-weight:510;padding:2px 7px;border-radius:4px}
-.dir-in{background:rgba(34,197,94,0.1);color:var(--green)}
-.dir-out{background:rgba(239,68,68,0.1);color:var(--red)}
+.tbl-wrap{
+  overflow-x:auto;
+  border:1px solid var(--glass-rim);
+  border-radius:var(--r);
+  background:var(--glass-bg);
+  box-shadow:var(--glass-shadow);
+  margin-bottom:28px;
+}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:680px}
+.tbl th{
+  text-align:left;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--t4);
+  text-transform:uppercase;letter-spacing:0.08em;padding:11px 14px;
+  border-bottom:1px solid var(--glass-border-sub);background:var(--glass-bg-clear);white-space:nowrap;
+}
+.tbl td{padding:10px 14px;color:var(--t2);border-bottom:1px solid var(--glass-border-sub);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dir{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.dir-in{background:var(--green-soft);color:var(--green)}
+.dir-out{background:var(--red-soft);color:var(--red)}
 .sgl{display:inline-block;width:8px;height:8px;border-radius:50%}
-.sgl.b{background:var(--green)}.sgl.r{background:var(--red)}.sgl.n{background:var(--amber)}
-.tag-chain{font-size:11px;font-weight:510;padding:2px 8px;border-radius:4px}
-.tag-btc{background:rgba(247,147,26,0.12);color:#f7931a}.tag-eth{background:rgba(98,126,234,0.12);color:#627eea}
-.none{text-align:center;padding:80px 0;color:var(--t3)}
-.none .e{font-size:52px;display:block;margin-bottom:12px}
-.none p{font-size:14px;max-width:340px;margin:0 auto}
-.none a{display:inline-block;margin-top:16px;color:var(--a);text-decoration:none;font-weight:510}
-.err{text-align:center;padding:48px 0;color:var(--red);font-size:14px}
-footer{border-top:1px solid var(--border-sub);padding:32px 0 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
-footer a{color:var(--t3);font-weight:510;text-decoration:none;transition:color .2s}footer a:hover{color:var(--t2)}
-.ft-mono{font-family:JetBrains Mono,monospace;font-size:12px}
-@media(max-width:640px){.con{padding:0 16px}.hdr{padding:12px 16px}.wcard-grid{grid-template-columns:repeat(2,1fr)}.tbl{font-size:11px}}
+.sgl.b{background:var(--green);box-shadow:0 0 8px var(--green)}
+.sgl.r{background:var(--red);box-shadow:0 0 8px var(--red)}
+.sgl.n{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+
+.loader-card{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:52px 24px;margin:24px 0;
+  color:var(--t2);font-family:var(--mono);font-size:12.5px;
+}
+.spin-ring{
+  width:18px;height:18px;border-radius:50%;
+  border:2px solid var(--glass-rim);border-top-color:var(--accent);
+  animation:sonar-spin 0.8s linear infinite;
+}
+@keyframes sonar-spin{to{transform:rotate(360deg)}}
+
+.explore-hint{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--t4);
+  margin-top:12px;
+}
+.explore-hint code{color:var(--t2)}
 </style>
 </head>
 <body>
-<header><div class="hdr"><a href="index.html" class="logo"><i>🐋</i> SONAR</a><div class="nav-links"><a href="index.html">Live Feed</a><a href="stats.html">Stats</a><a href="history.html">History</a><a href="monitor.html">Monitor</a><a href="content.html">Studio</a></div></div></header>
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html">Live Feed</a>
+      <a href="stats.html">Stats</a>
+      <a href="history.html">History</a>
+      <a href="wallet.html" class="active">Wallet</a>
+      <a href="monitor.html">Monitor</a>
+      <a href="content.html">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live"></span><span>forensic</span></div>
+  </div>
+</header>
+
 <div class="con">
-<section class="hero" id="hero"></section>
-<div id="wallet-content"></div>
-<footer><div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="history.html">History</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div><div class="ft-mono">SONAR Forensic Visualizer</div></footer>
+  <section id="hero"></section>
+  <div id="wallet-content"></div>
+  <footer>
+    <div>
+      <a href="index.html">Live Feed</a> &middot;
+      <a href="stats.html">Stats</a> &middot;
+      <a href="history.html">History</a> &middot;
+      <a href="monitor.html">Monitor</a> &middot;
+      <a href="content.html">Studio</a> &middot;
+      <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="ft-mono">SONAR Forensic Visualizer</div>
+  </footer>
 </div>
+
 <script>
 const urlParams = new URLSearchParams(window.location.search);
 const API = window.SONAR_API;
 
-function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+Number(n).toLocaleString()}
-function ago(ts){if(!ts)return'—';const s=Math.floor((Date.now()-ts)/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
-function sigDot(s){const v=(s||'').toLowerCase();return v==='bullish'?'b':v==='bearish'?'r':'n'}
-function shortAddr(a){if(!a)return'—';if(a.length<=12)return a;return a.slice(0,6)+'...'+a.slice(-4)}
+const ICONS = {
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>',
+  radar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="12" x2="18.3" y2="5.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  bank: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10L12 4l9 6"/><line x1="5" y1="10" x2="5" y2="18"/><line x1="10" y1="10" x2="10" y2="18"/><line x1="14" y1="10" x2="14" y2="18"/><line x1="19" y1="10" x2="19" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  wallet: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/></svg>',
+  alert: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><line x1="12" y1="10" x2="12" y2="14"/><circle cx="12" cy="17.5" r="0.6" fill="currentColor"/></svg>',
+  shield: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>',
+  arrowLeft: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+  network: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><line x1="10.8" y1="7.2" x2="6.2" y2="16.8"/><line x1="13.2" y1="7.2" x2="17.8" y2="16.8"/><line x1="7.5" y1="19" x2="16.5" y2="19"/></svg>'
+};
+
+function fmt(n){
+  if(n==null || isNaN(Number(n))) return '\u2014';
+  const v = Number(n);
+  if(Math.abs(v)>=1e9) return '$'+(v/1e9).toFixed(2)+'B';
+  if(Math.abs(v)>=1e6) return '$'+(v/1e6).toFixed(2)+'M';
+  if(Math.abs(v)>=1e3) return '$'+(v/1e3).toFixed(1)+'K';
+  return '$'+v.toLocaleString();
+}
+function ago(ts){
+  if(!ts) return '\u2014';
+  const ms = ts < 1e12 ? ts * 1000 : ts;
+  const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if(s<60) return s+'s ago';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function sigDot(s){const v=(s||'').toLowerCase();return v==='bullish'?'b':v==='bearish'?'r':'n';}
+function shortAddr(a){if(!a)return'\u2014';if(a.length<=14)return a;return a.slice(0,6)+'...'+a.slice(-4);}
+function normAddr(a){
+  const t = String(a || '').trim();
+  return /^0x/i.test(t) ? t.toLowerCase() : t;
+}
+function walletHref(addr, chain){
+  const qs = new URLSearchParams();
+  qs.set('addr', normAddr(addr));
+  if(chain) qs.set('chain', String(chain).toLowerCase());
+  return 'wallet.html?' + qs.toString();
+}
+
+function renderSearchHero(prefillAddr, prefillChain){
+  return `
+    <div class="art-hero">
+      <img class="art-hero-bg" src="assets/stats-bathymetry.svg" alt="" aria-hidden="true">
+      <div class="art-hero-inner">
+        <div class="hero-kicker"><span class="dot live"></span>FORENSIC ENTITY INSPECTOR</div>
+        <h1 class="display-serif">Trace every <em>counterparty</em></h1>
+        <p class="hero-lead">Inspect behavioral deception scores, wash-loop rings, exchange inflows, and directed money-flow graphs across EVM, Bitcoin, Solana, and TRON.</p>
+        <form id="walletSearchForm" class="search-bar" action="wallet.html" method="get">
+          <div class="search-input-wrap">
+            ${ICONS.search}
+            <input class="search-input" id="addrInput" name="addr" type="text" autocomplete="off" spellcheck="false"
+              placeholder="0x...  bc1...  or Base58 Solana / TRON address"
+              value="${esc(prefillAddr || '')}" aria-label="Wallet address">
+          </div>
+          <select class="chain-select" name="chain" id="chainSelect" aria-label="Blockchain network">
+            <option value="" ${!prefillChain?'selected':''}>Auto Chain</option>
+            <option value="eth" ${prefillChain==='eth'?'selected':''}>ETH</option>
+            <option value="btc" ${prefillChain==='btc'?'selected':''}>BTC</option>
+            <option value="sol" ${prefillChain==='sol'?'selected':''}>SOL</option>
+            <option value="arb" ${prefillChain==='arb'?'selected':''}>ARB</option>
+            <option value="base" ${prefillChain==='base'?'selected':''}>BASE</option>
+            <option value="tron" ${prefillChain==='tron'?'selected':''}>TRON</option>
+          </select>
+          <button class="btn" type="submit">Inspect Wallet</button>
+        </form>
+        <div class="explore-hint">Tip: Base58 addresses (Solana / TRON) are preserved case-sensitively &middot; Try <code>?addr=...</code> from any row in Live Feed or History.</div>
+      </div>
+    </div>
+  `;
+}
+
+async function renderLandingDirectory(){
+  const heroEl = document.getElementById('hero');
+  const bodyEl = document.getElementById('wallet-content');
+  heroEl.innerHTML = renderSearchHero('', '');
+  bindSearchForm();
+
+  bodyEl.innerHTML = `
+    <div class="sec-hd">
+      <h2 class="sec-title">Recent Whale Directory</h2>
+      <span class="sec-badge" id="dirBadge">loading live feed...</span>
+    </div>
+    <div id="dirList" class="glass-panel loader-card"><span class="spin-ring" aria-hidden="true"></span>Fetching recent wallets from SONAR...</div>
+  `;
+
+  try {
+    const res = await fetch(`${API}/latest?limit=16`);
+    const data = await res.json();
+    const raw = Array.isArray(data) ? data : (data.alerts || data.whales || data.items || data.results || data.data || []);
+
+    const seen = new Set();
+    const picks = [];
+    for (const w of raw) {
+      const candidates = [
+        { addr: w.whale || w.from_addr || w.from_address || w.from, label: w.from_label || w.entity_from || '' },
+        { addr: w.to || w.to_addr || w.to_address, label: w.to_label || w.entity_to || '' }
+      ];
+      const chosen = candidates.find(c => c.addr && c.addr.length >= 16 && !seen.has(normAddr(c.addr)))
+        || candidates.find(c => c.addr && c.addr.length >= 16);
+      if (!chosen) continue;
+      const key = normAddr(chosen.addr);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      picks.push({ w, addr: key, label: chosen.label });
+      if (picks.length >= 8) break;
+    }
+
+    const badge = document.getElementById('dirBadge');
+    const dirList = document.getElementById('dirList');
+    if (!picks.length) {
+      badge.textContent = '0 wallets cached';
+      dirList.className = 'none';
+      dirList.innerHTML = 'No recent wallet addresses returned by the feed yet. Paste any address above to inspect it directly.';
+      return;
+    }
+
+    badge.textContent = `${picks.length} live addresses`;
+    dirList.className = 'dir-grid';
+    dirList.innerHTML = picks.map(({ w, addr, label }) => {
+      const chain = (w.chain || '').toLowerCase();
+      const usd = w.usd_value != null ? w.usd_value : w.amount_usd;
+      const sig = (w.signal || 'neutral').toLowerCase();
+      const sigCls = sig === 'bullish' ? 'pill-bull' : sig === 'bearish' ? 'pill-bear' : 'pill-neut';
+      const isEx = /binance|coinbase|kraken|okx|bybit|bitfinex|robinhood|exchange/i.test(label);
+      const roleIcon = isEx ? ICONS.bank : ICONS.radar;
+      return `
+        <a class="whale-dir-card" href="${esc(walletHref(addr, chain))}">
+          <div class="wdc-top">
+            <div class="wdc-id">
+              <span class="wdc-icon">${roleIcon}</span>
+              <div style="min-width:0">
+                <div class="wdc-addr">${esc(shortAddr(addr))}</div>
+                <div class="wdc-lbl">${esc(label || (isEx ? 'Exchange Hub' : 'Observed Whale Wallet'))}</div>
+              </div>
+            </div>
+            <div class="wdc-val">${esc(fmt(usd))}</div>
+          </div>
+          <div class="wdc-meta">
+            ${chain ? `<span class="tag-chain">${esc(chain.toUpperCase())}</span>` : ''}
+            <span class="badge ${sigCls}">${esc(sig)}</span>
+            <span class="mono">${esc(ago(w.detected_at || w.timestamp))}</span>
+          </div>
+          <div class="wdc-foot">${esc(w.headline || w.tx_type?.replace(/_/g, ' ') || 'Open forensic flow graph')}</div>
+        </a>
+      `;
+    }).join('');
+  } catch (e) {
+    document.getElementById('dirBadge').textContent = 'unavailable';
+    const dirList = document.getElementById('dirList');
+    dirList.className = 'err';
+    dirList.textContent = 'Could not load recent whale directory: ' + (e.message || 'network error');
+  }
+}
+
+function bindSearchForm(){
+  const form = document.getElementById('walletSearchForm');
+  if(!form) return;
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const raw = document.getElementById('addrInput').value;
+    const ch = document.getElementById('chainSelect').value;
+    if(!raw || !raw.trim()) return;
+    window.location.href = walletHref(raw, ch);
+  });
+}
 
 async function fetchWallet(){
   const addr = urlParams.get('addr');
-  if(!addr){
-    document.getElementById('hero').innerHTML='<div class="none"><span class="e">🔍</span><p>Enter a wallet address in the URL: <code>wallet.html?addr=0x...</code></p><a href="index.html">← Back to Home</a></div>';
+  if(!addr || !addr.trim()){
+    await renderLandingDirectory();
     return;
   }
-  document.getElementById('hero').innerHTML='<div class="none"><span class="e">🐋</span><p>Analyzing forensic money-flow graph for '+esc(shortAddr(addr))+'...</p></div>';
-  
+
+  const chain = urlParams.get('chain') || '';
+  const cleanAddr = normAddr(addr);
+
+  document.getElementById('hero').innerHTML = `
+    <div class="back-row">
+      <a class="back-link" href="wallet.html">${ICONS.arrowLeft} Back to Explorer Directory</a>
+      <span class="sec-badge">${esc(chain ? chain.toUpperCase() : 'AUTO CHAIN')} &middot; ${esc(shortAddr(cleanAddr))}</span>
+    </div>
+  `;
+  document.getElementById('wallet-content').innerHTML = `
+    <div class="glass-panel loader-card"><span class="spin-ring" aria-hidden="true"></span>Analyzing forensic money-flow graph for ${esc(shortAddr(cleanAddr))}...</div>
+  `;
+
   try {
-    const chain = urlParams.get('chain');
-    const cleanAddr = addr.trim().toLowerCase();
-    
-    // Concurrent fetch: Profile, Forensic Patterns, Money-Flow Graph
+    const q = chain ? `?chain=${encodeURIComponent(chain)}` : '';
+    const enc = encodeURIComponent(cleanAddr);
     const [profRes, patRes, graphRes] = await Promise.all([
-      fetch(chain ? `${API}/wallet/${encodeURIComponent(cleanAddr)}?chain=${chain}` : `${API}/wallet/${encodeURIComponent(cleanAddr)}`).then(r => r.json()).catch(() => ({ ok: false })),
-      fetch(chain ? `${API}/patterns/${encodeURIComponent(cleanAddr)}?chain=${chain}` : `${API}/patterns/${encodeURIComponent(cleanAddr)}`).then(r => r.json()).catch(() => ({ ok: false })),
-      fetch(chain ? `${API}/graph/${encodeURIComponent(cleanAddr)}?chain=${chain}` : `${API}/graph/${encodeURIComponent(cleanAddr)}`).then(r => r.json()).catch(() => ({ ok: false })),
+      fetch(`${API}/wallet/${enc}${q}`).then(r => r.json()).catch(() => ({ ok: false })),
+      fetch(`${API}/patterns/${enc}${q}`).then(r => r.json()).catch(() => ({ ok: false })),
+      fetch(`${API}/graph/${enc}${q}`).then(r => r.json()).catch(() => ({ ok: false }))
     ]);
 
-    document.getElementById('hero').innerHTML = '';
-    
-    // 1. Profile section
     const profile = profRes.ok ? profRes : {
       address: cleanAddr,
+      chain: chain || '',
       type: 'unknown',
       tx_count: patRes.metrics?.unique_counterparties || 0,
-      total_volume: patRes.metrics?.total_inflow_usd + patRes.metrics?.total_outflow_usd || 0,
+      total_volume: (patRes.metrics?.total_inflow_usd || 0) + (patRes.metrics?.total_outflow_usd || 0),
       recent_txs: []
     };
 
-    const typeCls = 'badge-' + (profile.type || 'unknown');
-    const typeBadge = '<span class="badge ' + typeCls + '">' + esc(profile.type || 'unknown') + '</span>';
-    const repBadge = profile.reputation ? '<span class="badge badge-' + esc(profile.reputation) + '">' + esc(profile.reputation.replace(/_/g, ' ')) + '</span>' : '';
-    const chainTag = profile.chain ? '<span class="tag-chain tag-' + esc(profile.chain) + '">' + esc(profile.chain.toUpperCase()) + '</span>' : '';
+    const typeKey = ['exchange','whale','miner','institution'].includes(profile.type) ? profile.type : 'unknown';
+    const typeBadge = `<span class="badge badge-${typeKey}">${esc(profile.type || 'unknown')}</span>`;
+    const repBadge = profile.reputation ? `<span class="badge badge-reactivated">${esc(profile.reputation.replace(/_/g, ' '))}</span>` : '';
+    const chainTag = profile.chain ? `<span class="tag-chain">${esc(profile.chain.toUpperCase())}</span>` : '';
 
-    let riskBadge = '<span class="badge badge-risk-low">LOW RISK</span>';
+    const d1Safe = [profRes, patRes, graphRes].some(r => r && (r.reason === 'd1_safe_mode' || r.error === 'd1_safe_mode'));
+
+    let riskBadge = d1Safe
+      ? `<span class="badge badge-unknown">${ICONS.alert} Risk Pending (D1 Paused)</span>`
+      : `<span class="badge badge-risk-low">${ICONS.shield} Low Risk</span>`;
     let scoreColor = 'var(--green)';
     if (patRes.deception_risk === 'high') {
-      riskBadge = '<span class="badge badge-risk-high">🚨 HIGH DECEPTION RISK</span>';
+      riskBadge = `<span class="badge badge-risk-high">${ICONS.alert} High Deception Risk</span>`;
       scoreColor = 'var(--red)';
     } else if (patRes.deception_risk === 'medium') {
-      riskBadge = '<span class="badge badge-risk-medium">⚠️ MEDIUM RISK</span>';
+      riskBadge = `<span class="badge badge-risk-medium">${ICONS.alert} Medium Risk</span>`;
       scoreColor = 'var(--amber)';
     }
 
+    const headIcon = profile.type === 'exchange' ? ICONS.bank : ICONS.radar;
     let html = `
       <div class="wcard">
         <div class="wcard-head">
-          <div class="wcard-icon">${profile.type === 'exchange' ? '🏦' : '🐋'}</div>
-          <div>
+          <div class="wcard-icon">${headIcon}</div>
+          <div style="min-width:0;flex:1">
             <div class="wcard-title">${esc(profile.label || shortAddr(profile.address))}</div>
             <div class="wcard-addr">${esc(profile.address)}</div>
           </div>
@@ -163,274 +516,312 @@ async function fetchWallet(){
           ${typeBadge} ${repBadge} ${chainTag} ${riskBadge}
         </div>
         <div class="wcard-grid">
-          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${profile.tx_count || 0}</div></div>
-          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${fmt(profile.total_volume)}</div></div>
-          <div class="wstat"><div class="wstat-l">Inflow</div><div class="wstat-v" style="color:var(--green)">${fmt(patRes.metrics?.total_inflow_usd || 0)}</div></div>
-          <div class="wstat"><div class="wstat-l">Outflow</div><div class="wstat-v" style="color:var(--red)">${fmt(patRes.metrics?.total_outflow_usd || 0)}</div></div>
+          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${d1Safe && !profRes.ok ? '\u2014' : esc(profile.tx_count || 0)}</div></div>
+          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${d1Safe && !profRes.ok ? '\u2014' : esc(fmt(profile.total_volume))}</div></div>
+          <div class="wstat"><div class="wstat-l">Inflow</div><div class="wstat-v" style="color:var(--green)">${d1Safe && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_inflow_usd || 0))}</div></div>
+          <div class="wstat"><div class="wstat-l">Outflow</div><div class="wstat-v" style="color:var(--red)">${d1Safe && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_outflow_usd || 0))}</div></div>
         </div>
       </div>
     `;
 
-    // 2. Forensic Deception Intelligence Card
+    if (d1Safe) {
+      html += `
+        <div class="notice show">
+          ${ICONS.alert}
+          <span>Cloudflare D1 is currently in daily quota safe mode (resets 00:00 UTC). Cached live events are still available on the <a href="wallet.html" style="color:inherit;font-weight:600;text-decoration:underline">Explorer Directory</a>.</span>
+        </div>
+      `;
+    }
+
     if (patRes.ok) {
       const flagsHtml = (patRes.flags || []).map(f => {
         const cls = f.includes('WASH') || f.includes('PEELING') ? 'flag-danger' : f.includes('STRUCTURING') ? 'flag-warning' : 'flag-good';
-        return `<span class="flag-pill ${cls}">• ${esc(f.replace(/_/g, ' '))}</span>`;
+        return `<span class="flag-pill ${cls}">${esc(f.replace(/_/g, ' '))}</span>`;
       }).join('');
 
       html += `
         <div class="f-box">
-          <div class="sec-hd" style="margin-bottom:12px">
-            <h2 class="sec-title">🕵️ Forensic Deception Intelligence</h2>
-            <span style="font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace">Profile: ${esc(patRes.behavioral_profile)}</span>
+          <div class="sec-hd" style="margin-top:0;margin-bottom:14px">
+            <h2 class="sec-title" style="display:flex;align-items:center;gap:8px">${ICONS.shield} Forensic Deception Intelligence</h2>
+            <span class="sec-badge">Profile: ${esc(patRes.behavioral_profile || 'unclassified')}</span>
           </div>
           <div class="f-grid">
             <div class="f-meter">
-              <div class="f-score" style="color:${scoreColor}">${patRes.deception_score}<span style="font-size:16px;color:var(--t4)">/100</span></div>
+              <div class="f-score" style="color:${scoreColor}">${esc(patRes.deception_score ?? 0)}<span style="font-size:15px;color:var(--t4)">/100</span></div>
               <div class="f-score-sub">Deception Score</div>
-              <div style="margin-top:10px;font-size:12px;font-weight:510">${riskBadge}</div>
+              <div style="margin-top:12px">${riskBadge}</div>
             </div>
             <div>
-              <div style="font-size:14px;color:var(--t1);font-weight:510;margin-bottom:6px">Inferred Behavioral Intent:</div>
-              <p style="font-size:13px;color:var(--t3);line-height:1.6">${esc(patRes.intent_summary)}</p>
-              ${patRes.wash_loops?.length ? `<div style="margin-top:8px;font-size:12px;color:var(--red);font-weight:510">⚠️ ${patRes.wash_loops.length} round-trip wash loop(s) detected (${fmt(patRes.wash_loops[0]?.round_trip_usd)} volume)!</div>` : ''}
-              ${patRes.is_peeling_chain ? `<div style="margin-top:4px;font-size:12px;color:var(--amber);font-weight:510">⚠️ Layering across single-use addresses detected (potential money laundering).</div>` : ''}
-              <div class="f-flags">${flagsHtml}</div>
+              <div style="font-size:13.5px;color:var(--t1);font-weight:600;margin-bottom:6px">Inferred Behavioral Intent</div>
+              <p style="font-size:13px;color:var(--t3);line-height:1.6">${esc(patRes.intent_summary || 'Insufficient historical depth to classify behavioral intent.')}</p>
+              ${patRes.wash_loops?.length ? `<div class="alert-note danger">${ICONS.alert}<span>${patRes.wash_loops.length} round-trip wash loop(s) detected (${esc(fmt(patRes.wash_loops[0]?.round_trip_usd))} volume).</span></div>` : ''}
+              ${patRes.is_peeling_chain ? `<div class="alert-note warn">${ICONS.alert}<span>Layering across single-use addresses detected (potential peeling chain).</span></div>` : ''}
+              ${flagsHtml ? `<div class="f-flags">${flagsHtml}</div>` : ''}
             </div>
           </div>
         </div>
       `;
     }
 
-    // 3. Interactive Money-Flow Network Graph
     html += `
       <div class="sec-hd">
-        <h2 class="sec-title">🌐 Counterparty Money-Flow Network</h2>
-        <span style="font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace">${graphRes.node_count || 1} Nodes · ${graphRes.link_count || 0} Transfers</span>
+        <h2 class="sec-title" style="display:flex;align-items:center;gap:8px">${ICONS.network} Counterparty Money-Flow Network</h2>
+        <span class="sec-badge">${esc(graphRes.node_count || 1)} nodes &middot; ${esc(graphRes.link_count || 0)} transfers</span>
       </div>
       <div class="graph-container">
         <div class="graph-head">
-          <span style="font-size:12px;font-weight:510;color:var(--t2)">Directed Flow Visualization</span>
+          <span style="font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--t2)">Directed Flow Canvas &mdash; Drag any node</span>
           <div class="graph-legend">
-            <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Target Whale</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#7170ff"></span> Exchange</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#64748b"></span> Private Wallet</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> Wash Loop</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span>Target</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#22d3ee"></span>Exchange</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#64748b"></span>Wallet</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#fb7185"></span>Wash Loop</div>
           </div>
         </div>
-        <canvas id="flowCanvas" class="graph-canvas"></canvas>
+        <canvas id="flowCanvas" class="graph-canvas" aria-label="Interactive counterparty money-flow graph"></canvas>
       </div>
     `;
 
-    // 4. Transactions table
     const txs = profile.recent_txs || [];
     html += `
       <div class="sec-hd">
         <h2 class="sec-title">Recent On-Chain Whale Events</h2>
-        <span style="font-size:12px;color:var(--t4);font-family:JetBrains Mono,monospace">${txs.length} events</span>
+        <span class="sec-badge">${txs.length} events</span>
       </div>
     `;
 
-    if(!txs.length){
-      html += '<div class="none"><p>No whale transactions currently cached for this address.</p></div>';
+    if (!txs.length) {
+      html += '<div class="none">No whale transactions currently cached for this address.</div>';
     } else {
       html += `
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th>Date</th><th>Chain</th><th>Dir</th><th>Counterpart</th><th>Amount</th><th>USD Value</th><th>Type</th><th>Signal</th><th>Headline</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Time</th><th>Chain</th><th>Dir</th><th>Counterpart</th><th>Amount</th><th>USD Value</th><th>Type</th><th>Signal</th><th>Headline</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${txs.map(t => {
+                const dirCls = t.direction === 'in' ? 'dir-in' : 'dir-out';
+                const sCls = sigDot(t.signal);
+                return `
+                  <tr>
+                    <td class="mono">${esc(ago(t.detected_at))}</td>
+                    <td><span class="tag-chain">${esc((t.chain || '?').toUpperCase())}</span></td>
+                    <td><span class="dir ${dirCls}">${esc(t.direction || '?')}</span></td>
+                    <td class="mono"><a href="${esc(walletHref(t.counterpart, t.chain))}" style="color:var(--accent);text-decoration:none">${esc(shortAddr(t.counterpart))}</a></td>
+                    <td class="mono">${t.amount != null ? Number(t.amount).toLocaleString(undefined, { maximumFractionDigits: 2 }) : '\u2014'}</td>
+                    <td class="mono">${esc(fmt(t.usd_value))}</td>
+                    <td>${esc(t.tx_type ? t.tx_type.replace(/_/g, ' ') : '\u2014')}</td>
+                    <td><span class="sgl ${sCls}" title="${esc(t.signal || 'neutral')}"></span></td>
+                    <td>${esc(t.headline || '\u2014')}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       `;
-      html += txs.map(t => {
-        const tc = (t.chain || '').toLowerCase();
-        const dirCls = t.direction === 'in' ? 'dir-in' : 'dir-out';
-        const sCls = sigDot(t.signal);
-        return `
-          <tr>
-            <td>${ago(t.detected_at)}</td>
-            <td><span class="tag-chain tag-${tc}">${esc(t.chain || '?')}</span></td>
-            <td><span class="dir ${dirCls}">${t.direction}</span></td>
-            <td class="mono"><a href="wallet.html?addr=${encodeURIComponent(t.counterpart)}" style="color:var(--a);text-decoration:none">${esc(shortAddr(t.counterpart))}</a></td>
-            <td class="mono">${t.amount ? Number(t.amount).toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—'}</td>
-            <td class="mono">${fmt(t.usd_value)}</td>
-            <td>${esc(t.tx_type ? t.tx_type.replace(/_/g, ' ') : '—')}</td>
-            <td><span class="sgl ${sCls}"></span></td>
-            <td>${esc(t.headline || '—')}</td>
-          </tr>
-        `;
-      }).join('');
-      html += '</tbody></table>';
     }
 
     document.getElementById('wallet-content').innerHTML = html;
-
-    // Render HTML5 Canvas Graph with interactive nodes
-    initNetworkGraph(graphRes.nodes || [{ id: cleanAddr, is_root: true, label: shortAddr(cleanAddr) }], graphRes.links || []);
-
-  } catch(e) {
-    document.getElementById('hero').innerHTML = '';
-    document.getElementById('wallet-content').innerHTML = '<div class="err">Failed to load wallet analysis: ' + esc(e.message) + '</div>';
+    initNetworkGraph(
+      graphRes.nodes || [{ id: cleanAddr, is_root: true, label: shortAddr(cleanAddr) }],
+      graphRes.links || []
+    );
+  } catch (e) {
+    document.getElementById('wallet-content').innerHTML =
+      '<div class="err">Failed to load wallet analysis: ' + esc(e.message || 'unknown error') + '</div>';
   }
 }
 
-// ─── Interactive Canvas Graph Renderer ────────────────────────────────
 function initNetworkGraph(rawNodes, rawLinks) {
   const canvas = document.getElementById('flowCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  
-  // Set real pixel density for crisp retina display
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-  const W = rect.width;
-  const H = rect.height;
 
-  // Topology placement
-  const centerX = W / 2;
-  const centerY = H / 2;
-  const nodes = rawNodes.map((n, i) => {
-    if (n.is_root) {
-      return { ...n, x: centerX, y: centerY, vx: 0, vy: 0, r: 24, color: '#f59e0b' };
-    }
-    const angle = (i / Math.max(1, rawNodes.length - 1)) * Math.PI * 2;
-    const dist = Math.min(W, H) * 0.35;
-    const color = n.type === 'exchange' ? '#7170ff' : '#64748b';
+  let W = 0, H = 0;
+  let nodes = [];
+  let links = [];
+
+  function palette() {
+    const light = document.documentElement.dataset.theme === 'light';
     return {
-      ...n,
-      x: centerX + Math.cos(angle) * dist,
-      y: centerY + Math.sin(angle) * dist,
-      vx: 0, vy: 0,
-      r: n.type === 'exchange' ? 20 : 16,
-      color,
+      grid: light ? 'rgba(14,116,144,0.08)' : 'rgba(148,197,224,0.05)',
+      edge: light ? 'rgba(14,68,94,0.28)' : 'rgba(165,243,252,0.24)',
+      arrow: light ? 'rgba(14,68,94,0.55)' : 'rgba(165,243,252,0.58)',
+      wash: light ? '#be123c' : '#fb7185',
+      edgeLbl: light ? '#3f6277' : '#83a6ba',
+      nodeRing: light ? '#edf4f8' : '#030912',
+      labelRoot: light ? '#072030' : '#ecfeff',
+      labelPeer: light ? '#1f4459' : '#c6dee9',
+      root: '#fbbf24',
+      exchange: light ? '#0891b2' : '#22d3ee',
+      wallet: '#64748b'
     };
-  });
+  }
 
-  const nodeMap = new Map();
-  nodes.forEach(n => nodeMap.set(n.id.toLowerCase(), n));
+  function resize(resetPositions) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(280, rect.width);
+    H = Math.max(300, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const links = (rawLinks || []).map(l => ({
-    ...l,
-    source: nodeMap.get((l.source || '').toLowerCase()),
-    target: nodeMap.get((l.target || '').toLowerCase()),
-  })).filter(l => l.source && l.target);
+    if (resetPositions) {
+      const cx = W / 2, cy = H / 2;
+      const peers = rawNodes.filter(n => !n.is_root);
+      let pIdx = 0;
+      nodes = rawNodes.map(n => {
+        if (n.is_root) {
+          return { ...n, x: cx, y: cy, r: 24, role: 'root' };
+        }
+        const angle = (pIdx / Math.max(1, peers.length)) * Math.PI * 2 - Math.PI / 2;
+        pIdx += 1;
+        const dist = Math.min(W, H) * 0.34;
+        return {
+          ...n,
+          x: cx + Math.cos(angle) * dist,
+          y: cy + Math.sin(angle) * dist,
+          r: n.type === 'exchange' ? 19 : 15,
+          role: n.type === 'exchange' ? 'exchange' : 'wallet'
+        };
+      });
 
-  let draggedNode = null;
-
-  canvas.addEventListener('mousedown', e => {
-    const pos = getPos(e);
-    for (const n of nodes) {
-      const dx = n.x - pos.x, dy = n.y - pos.y;
-      if (Math.sqrt(dx*dx + dy*dy) <= n.r + 4) {
-        draggedNode = n;
-        break;
-      }
+      const nodeMap = new Map();
+      nodes.forEach(n => nodeMap.set(normAddr(n.id), n));
+      links = (rawLinks || []).map(l => ({
+        ...l,
+        source: nodeMap.get(normAddr(l.source)),
+        target: nodeMap.get(normAddr(l.target))
+      })).filter(l => l.source && l.target);
     }
-  });
-
-  window.addEventListener('mousemove', e => {
-    if (!draggedNode) return;
-    const pos = getPos(e);
-    draggedNode.x = pos.x;
-    draggedNode.y = pos.y;
     draw();
-  });
+  }
 
-  window.addEventListener('mouseup', () => { draggedNode = null; });
+  function draw() {
+    const p = palette();
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = p.grid;
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    if (nodes.length === 1 && !links.length) {
+      ctx.fillStyle = p.edgeLbl;
+      ctx.font = '12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('No linked counterparties cached for this address yet', W / 2, H - 28);
+    }
+
+    for (const l of links) {
+      const isWash = Boolean(l.is_wash_trade);
+      ctx.strokeStyle = isWash ? p.wash : p.edge;
+      ctx.lineWidth = isWash ? 2.4 : 1.5;
+      ctx.setLineDash(isWash ? [5, 4] : []);
+
+      const dx = l.target.x - l.source.x;
+      const dy = l.target.y - l.source.y;
+      const angle = Math.atan2(dy, dx);
+      const sx = l.source.x + Math.cos(angle) * l.source.r;
+      const sy = l.source.y + Math.sin(angle) * l.source.r;
+      const ex = l.target.x - Math.cos(angle) * (l.target.r + 5);
+      const ey = l.target.y - Math.sin(angle) * (l.target.r + 5);
+
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isWash ? p.wash : p.arrow;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 8 * Math.cos(angle - Math.PI / 6), ey - 8 * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(ex - 8 * Math.cos(angle + Math.PI / 6), ey - 8 * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      const mx = (sx + ex) / 2;
+      const my = (sy + ey) / 2;
+      ctx.fillStyle = isWash ? p.wash : p.edgeLbl;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(fmt(l.usd_volume || l.volume_usd), mx, my - 7);
+    }
+
+    for (const n of nodes) {
+      const col = n.role === 'root' ? p.root : n.role === 'exchange' ? p.exchange : p.wallet;
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = n.role === 'root' ? 18 : 9;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = p.nodeRing;
+      ctx.stroke();
+
+      // Crisp geometric glyph (no emoji tofu)
+      ctx.fillStyle = n.role === 'wallet' ? '#ecfeff' : '#02131d';
+      ctx.font = n.role === 'root' ? '700 11px "JetBrains Mono", monospace' : '700 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.role === 'root' ? 'T' : n.role === 'exchange' ? 'EX' : 'W', n.x, n.y + 0.5);
+
+      ctx.fillStyle = n.role === 'root' ? p.labelRoot : p.labelPeer;
+      ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textBaseline = 'top';
+      ctx.fillText(n.label || shortAddr(n.id), n.x, n.y + n.r + 7);
+    }
+  }
 
   function getPos(e) {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-
-    // Draw background subtle grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-    // Draw directed links
-    for (const l of links) {
-      const isWash = l.is_wash_trade;
-      ctx.strokeStyle = isWash ? '#ef4444' : 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = isWash ? 2.5 : 1.5;
-      if (isWash) ctx.setLineDash([4, 4]); else ctx.setLineDash([]);
-
-      const dx = l.target.x - l.source.x;
-      const dy = l.target.y - l.source.y;
-      const angle = Math.atan2(dy, dx);
-      const startX = l.source.x + Math.cos(angle) * l.source.r;
-      const startY = l.source.y + Math.sin(angle) * l.source.r;
-      const endX = l.target.x - Math.cos(angle) * (l.target.r + 4);
-      const endY = l.target.y - Math.sin(angle) * (l.target.r + 4);
-
-      ctx.beginPath();
-      ctx.moveTo(startX, startY);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Draw Arrowhead
-      ctx.fillStyle = isWash ? '#ef4444' : 'rgba(255,255,255,0.5)';
-      ctx.beginPath();
-      ctx.moveTo(endX, endY);
-      ctx.lineTo(endX - 8 * Math.cos(angle - Math.PI / 6), endY - 8 * Math.sin(angle - Math.PI / 6));
-      ctx.lineTo(endX - 8 * Math.cos(angle + Math.PI / 6), endY - 8 * Math.sin(angle + Math.PI / 6));
-      ctx.closePath();
-      ctx.fill();
-
-      // Flow USD Label
-      const midX = (startX + endX) / 2;
-      const midY = (startY + endY) / 2;
-      ctx.fillStyle = isWash ? '#fca5a5' : '#8a8f98';
-      ctx.font = '10px JetBrains Mono, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(fmt(l.usd_volume || l.volume_usd), midX, midY - 6);
-    }
-
-    // Draw Nodes
+  let dragged = null;
+  canvas.addEventListener('pointerdown', e => {
+    const pos = getPos(e);
     for (const n of nodes) {
-      // Glow
-      ctx.shadowColor = n.color;
-      ctx.shadowBlur = n.is_root ? 16 : 8;
-
-      ctx.fillStyle = n.color;
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.shadowBlur = 0;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#08090a';
-      ctx.stroke();
-
-      // Icon / text inside node
-      ctx.fillStyle = '#ffffff';
-      ctx.font = n.is_root ? '14px sans-serif' : '10px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(n.is_root ? '🐋' : n.type === 'exchange' ? '🏦' : '💼', n.x, n.y);
-
-      // Label below node
-      ctx.fillStyle = n.is_root ? '#f7f8f8' : '#d0d6e0';
-      ctx.font = '11px Inter, sans-serif';
-      ctx.textBaseline = 'top';
-      const labelText = n.label || shortAddr(n.id);
-      ctx.fillText(labelText, n.x, n.y + n.r + 5);
+      const dx = n.x - pos.x, dy = n.y - pos.y;
+      if (Math.hypot(dx, dy) <= n.r + 6) {
+        dragged = n;
+        canvas.setPointerCapture(e.pointerId);
+        break;
+      }
     }
-  }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragged) return;
+    const pos = getPos(e);
+    dragged.x = Math.max(dragged.r + 6, Math.min(W - dragged.r - 6, pos.x));
+    dragged.y = Math.max(dragged.r + 6, Math.min(H - dragged.r - 22, pos.y));
+    draw();
+  });
+  canvas.addEventListener('pointerup', () => { dragged = null; });
+  canvas.addEventListener('pointercancel', () => { dragged = null; });
 
-  draw();
+  const mo = new MutationObserver(() => draw());
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('resize', () => resize(false));
+
+  resize(true);
 }
 
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fetchWallet);else fetchWallet();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', fetchWallet);
+} else {
+  fetchWallet();
+}
 </script>
 </body>
 </html>

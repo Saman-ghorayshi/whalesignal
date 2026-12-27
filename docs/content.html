@@ -1,121 +1,281 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>📡 SONAR Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SONAR — Creator Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23030912' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<link rel="stylesheet" href="sonar-glass.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-:root{--bg:#0a0a12;--card:#14141f;--card2:#1a1a28;--acc:#7170ff;--acc2:#9d9dff;--txt:#e8e8f0;--t2:#a0a0b8;--t3:#62666d;--green:#22c55e;--red:#ef4444;--gold:#f59e0b}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;padding-bottom:40px}
-.hdr{position:sticky;top:0;z-index:10;background:rgba(10,10,18,.92);backdrop-filter:blur(12px);padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:18px;font-weight:800}.logo i{font-style:normal;margin-right:6px}
-.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
-@keyframes pulse{50%{opacity:.5}}
-.con{max-width:640px;margin:0 auto;padding:16px}
-.sec-t{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--t3);margin:20px 0 10px;text-transform:uppercase}
-.queue{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;-webkit-overflow-scrolling:touch}
-.qcard{flex:0 0 auto;background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;min-width:130px;cursor:pointer;transition:all .15s}
-.qcard.on{border-color:var(--acc);background:var(--card2);box-shadow:0 0 0 1px var(--acc)}
-.qcard .amt{font-size:17px;font-weight:800;color:var(--acc2)}
-.qcard .sub{font-size:11px;color:var(--t2);margin-top:4px}
-.card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:18px;margin-bottom:14px}
-.hook{font-size:24px;font-weight:800;line-height:1.3;margin-bottom:6px}
-.beat{border-left:3px solid var(--acc);padding:10px 0 10px 14px;margin:12px 0}
-.beat .bt{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--acc2);margin-bottom:4px}
-.beat .bx{font-size:16px;line-height:1.5}
-.cap{font-size:14px;line-height:1.6;white-space:pre-wrap;color:var(--t2)}
-.tags{font-size:14px;color:var(--acc2);line-height:1.6}
-.btn{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px;transition:transform .1s}
-.btn:active{transform:scale(.96)}
-.btn.ghost{background:rgba(255,255,255,.08)}
-.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.pill{font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.07);color:var(--t2)}
-.pill.bull{background:rgba(34,197,94,.15);color:var(--green)}
-.pill.bear{background:rgba(239,68,68,.15);color:var(--red)}
-.check{list-style:none;margin-top:6px}
-.check li{font-size:13px;color:var(--t2);padding:7px 0 7px 28px;position:relative;border-bottom:1px solid rgba(255,255,255,.04)}
-.check li::before{content:'✓';position:absolute;left:4px;color:var(--green);font-weight:800}
-.empty{text-align:center;padding:60px 20px;color:var(--t3)}
-.empty .e{font-size:48px;margin-bottom:12px}
-.err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:14px;font-size:13px;color:#fca5a5;margin-bottom:14px}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--acc);color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:700;transition:transform .25s;z-index:50}
-.toast.show{transform:translateX(-50%) translateY(0)}
+.queue-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 14px; margin-bottom: 18px; }
+.qcard { flex: 0 0 auto; min-width: 170px; padding: 12px 15px; cursor: pointer; text-align: left; color: inherit; font-family: inherit; transition: border-color 160ms, background 160ms, transform 160ms; }
+.qcard:hover { transform: translateY(-1px); border-color: var(--glass-rim-strong); }
+.qcard.on { border-color: var(--accent); background: var(--glass-bg-raised); box-shadow: 0 0 0 1px var(--accent), var(--glass-shadow); }
+.qcard .amt { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); }
+.qcard .sub { font-size: 11.5px; color: var(--t3); margin-top: 3px; white-space: nowrap; }
+
+.studio-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, 340px); gap: 22px; align-items: start; }
+.desk-card { padding: 20px; margin-bottom: 14px; }
+.desk-label { display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+.hook-text { font-family: var(--serif); font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.18; color: var(--t1); margin-bottom: 12px; }
+.beat { border-left: 3px solid var(--glass-rim); padding: 10px 14px; margin-bottom: 10px; border-radius: 0 8px 8px 0; background: var(--glass-bg-well); transition: border-color 180ms, background 180ms; }
+.beat.is-active { border-left-color: var(--accent); background: var(--accent-soft); }
+.beat-t { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px; }
+.beat-x { font-size: 14px; line-height: 1.55; color: var(--t1); }
+.cap-text { font-size: 13.5px; color: var(--t2); white-space: pre-wrap; line-height: 1.6; }
+.tag-list { font-family: var(--mono); font-size: 12px; color: var(--accent); line-height: 1.7; }
+
+/* Live 9:16 Phone Stage */
+.phone-sticky { position: sticky; top: 82px; display: flex; flex-direction: column; gap: 12px; }
+.phone-frame {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  border-radius: 28px;
+  border: 6px solid #0b1826;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), 0 0 0 1px var(--glass-rim-strong);
+  overflow: hidden;
+  background: #030912;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 18px;
+}
+.phone-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.phone-notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 84px; height: 18px; border-radius: 999px; background: #02060d; z-index: 3; }
+.phone-top, .phone-mid, .phone-bot { position: relative; z-index: 2; }
+.phone-top { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-family: var(--mono); font-size: 10px; color: #c6dee9; }
+.phone-amt { font-family: var(--mono); font-size: 28px; font-weight: 700; color: #ecfeff; line-height: 1.1; margin-bottom: 10px; text-shadow: 0 4px 20px rgba(34,211,238,0.35); }
+.phone-caption { font-size: 18px; font-weight: 700; line-height: 1.28; color: #ffffff; text-shadow: 0 2px 12px rgba(0,0,0,0.65); }
+.phone-sub { margin-top: 10px; font-size: 12px; color: #c6dee9; background: rgba(3,9,18,0.62); border: 1px solid rgba(165,243,252,0.22); backdrop-filter: blur(8px); border-radius: 10px; padding: 8px 10px; line-height: 1.45; }
+.phone-bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.2); overflow: hidden; margin-bottom: 10px; }
+.phone-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 120ms linear; }
+.phone-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--accent); color: var(--accent-ink); padding: 9px 20px; border-radius: 999px; font-size: 12.5px; font-weight: 700; transition: transform 200ms var(--ease-glass); z-index: 70; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 920px) {
+  .studio-grid { grid-template-columns: 1fr; }
+  .phone-sticky { position: static; max-width: 340px; margin: 0 auto; }
+}
 </style>
 </head>
 <body>
-<header><div class="hdr"><span class="logo"><i>🐋</i>SONAR Studio</span><span class="live"><span class="dot"></span><span id="dotTxt">loading</span></span></div></header>
-<div class="con">
-  <div id="err"></div>
-  <div class="sec-t" id="pickSecT">Pick a whale</div>
-  <div class="queue" id="queue"></div>
-  <div id="brief"></div>
-  <div class="sec-t">Virality checklist</div>
-  <div class="card"><ul class="check" id="checklist">
-    <li>Hook in first 3 seconds (the money amount)</li>
-    <li>One idea only — don't explain everything</li>
-    <li>Say the take like you believe it</li>
-    <li>Film vertical, face visible, good light</li>
-    <li>Post within 1 hour of the alert</li>
-    <li>Reply to every comment in the first hour</li>
-  </ul></div>
-</div>
-<div class="toast" id="toast">Copied ✓</div>
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html">Live Feed</a>
+      <a href="stats.html">Stats</a>
+      <a href="history.html">History</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="monitor.html">Monitor</a>
+      <a href="content.html" class="active">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live" id="dot"></span><span id="dotTxt">loading</span></div>
+  </div>
+</header>
+
+<main class="con-wide">
+  <section class="art-hero" style="padding:26px 34px">
+    <img src="assets/stats-bathymetry.svg" alt="" class="art-hero-bg" aria-hidden="true">
+    <div class="art-hero-inner">
+      <div class="hero-kicker">Short-Form Production Desk · Deduplicated Queue</div>
+      <h1 class="display-serif">SONAR <em>Creator</em> Studio</h1>
+      <p class="hero-lead">Pick a unique whale alert, copy ready-to-record scripts, and preview exact 30-second vertical pacing inside the live 9:16 phone stage.</p>
+    </div>
+  </section>
+
+  <div class="queue-strip" id="queue"></div>
+
+  <div class="studio-grid">
+    <div id="desk">
+      <div class="none">Loading live brief queue…</div>
+    </div>
+
+    <aside class="phone-sticky" aria-label="Live 9:16 vertical reel preview">
+      <div class="phone-frame">
+        <img src="assets/studio-stage.svg" alt="" class="phone-bg" aria-hidden="true">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <div class="phone-top">
+          <span>SONAR // REEL</span>
+          <span id="pTime">00:00 / 00:30</span>
+        </div>
+        <div class="phone-mid">
+          <div id="pSig" class="tag-chain" style="display:inline-block;margin-bottom:10px">WHALE ALERT</div>
+          <div id="pAmt" class="phone-amt">—</div>
+          <div id="pHook" class="phone-caption">Select a whale brief from the queue above</div>
+          <div id="pSub" class="phone-sub">Live pacing preview highlights each beat across 30 seconds.</div>
+        </div>
+        <div class="phone-bot">
+          <div class="phone-bar"><div class="phone-bar-fill" id="pBar"></div></div>
+          <div style="font-family:var(--mono);font-size:10px;color:#9cc2d6;display:flex;justify-content:space-between">
+            <span id="pBeatLbl">READY</span>
+            <span>9:16 VERTICAL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-controls">
+        <button type="button" class="btn" id="playBtn" style="flex:1">Preview 30s Pacing</button>
+        <button type="button" class="btn ghost" id="resetBtn">Reset</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="history.html">History</a></div>
+    <div class="mono">SONAR Creator Studio</div>
+  </footer>
+</main>
+<div class="toast" id="toast">Copied</div>
+
 <script>
-const API=window.SONAR_API;
-let briefs=[],cur=0;
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
-function toast(m){const t=document.getElementById('toast');t.textContent=m||'Copied ✓';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500)}
-function copy(t){navigator.clipboard.writeText(t).then(()=>toast()).catch(()=>toast('Copy failed'))}
-function fmtT(ts){const d=new Date(ts);const h=Math.floor((Date.now()-ts)/60000);return h<1?'just now':h<60?h+'m ago':Math.floor(h/60)+'h ago'}
-function renderQueue(){
-  const qEl = document.getElementById('queue');
-  const tEl = document.getElementById('pickSecT');
-  // Only show the picker when there's actually a choice to make
-  if (briefs.length <= 1) {
-    qEl.style.display = 'none';
-    if (tEl) tEl.style.display = 'none';
-    if (briefs.length === 0) {
-      qEl.style.display = 'block';
-      qEl.innerHTML = '<div class="empty"><div class="e">🐋</div><p>No big whales yet.<br>Check back soon.</p></div>';
-    }
+const API = window.SONAR_API;
+let briefs = [], cur = 0, playTimer = null, elapsed = 0;
+
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+const cleanText = (s) => String(s || "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").replace(/^\s+/, "").replace(/\s{2,}/g, " ");
+const fmtAmt = (v) => v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + (Number(v || 0) / 1e3).toFixed(0) + "K";
+const toast = (m) => { const t = document.getElementById("toast"); t.textContent = m || "Copied"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1400); };
+const copyText = (txt) => navigator.clipboard.writeText(txt).then(() => toast("Copied ✓")).catch(() => toast("Copy failed"));
+
+function dedupeBriefs(raw) {
+  const seen = new Set();
+  const out = [];
+  for (const b of (raw || [])) {
+    const m = b.meta || {};
+    const key = `${b.whale_id || ""}|${m.symbol || ""}|${Math.round(Number(m.usd_value || 0))}|${m.to || ""}`;
+    const fallbackKey = `${m.symbol || ""}|${Math.round(Number(m.usd_value || 0) / 1000)}|${b.hook || ""}`;
+    if (seen.has(key) || seen.has(fallbackKey)) continue;
+    seen.add(key);
+    seen.add(fallbackKey);
+    out.push(b);
+  }
+  return out;
+}
+
+function renderQueue() {
+  const qEl = document.getElementById("queue");
+  if (!briefs.length) {
+    qEl.innerHTML = `<div class="none" style="width:100%">No high-score briefs queued yet.</div>`;
     return;
   }
-  qEl.style.display = 'flex';
-  if (tEl) tEl.style.display = 'block';
-  qEl.innerHTML = briefs.map((b,i)=>{
-    const m=b.meta;
-    return '<div class="qcard'+(i===cur?' on':'')+'" onclick="pick('+i+')"><div class="amt">$'+(m.usd_value>=1e6?(m.usd_value/1e6).toFixed(1)+'M':(m.usd_value/1e3).toFixed(0)+'K')+'</div><div class="sub">'+esc(m.symbol)+' → '+esc(m.to)+'<br>'+fmtT(m.detected_at||Date.now())+'</div></div>';
-  }).join('');
+  qEl.innerHTML = briefs.map((b, i) => {
+    const m = b.meta || {};
+    return `<button type="button" class="glass-panel qcard ${i === cur ? "on" : ""}" data-idx="${i}">
+      <div class="amt">${fmtAmt(m.usd_value)}</div>
+      <div class="sub">${esc(m.symbol || "ASSET")} · ${esc(m.signal || "neutral")}</div>
+    </button>`;
+  }).join("");
+  qEl.querySelectorAll(".qcard").forEach((btn) => btn.addEventListener("click", () => {
+    cur = Number(btn.dataset.idx);
+    stopPlay();
+    renderQueue();
+    renderDesk();
+  }));
 }
-function pick(i){cur=i;renderQueue();renderBrief()}
-function renderBrief(){
-  const b=briefs[cur];if(!b)return;
-  const m=b.meta;
-  const sigCls=m.signal==='bullish'?'bull':m.signal==='bearish'?'bear':'';
-  document.getElementById('brief').innerHTML=
-    '<div class="meta"><span class="pill">'+esc(m.symbol)+'</span><span class="pill">'+esc(m.motive)+'</span><span class="pill '+sigCls+'">'+esc(m.signal)+(m.confidence?' '+m.confidence+'%':'')+'</span></div>'+
-    '<div class="sec-t">🎯 The hook (say this first)</div><div class="card"><div class="hook">'+esc(b.hook)+'</div><button class="btn" onclick="copy(`'+esc(b.hook).replace(/`/g,'')+'`)">📋 Copy hook</button></div>'+
-    '<div class="sec-t">🎙️ The script (30 seconds)</div><div class="card">'+
-    b.beats.map(x=>'<div class="beat"><div class="bt">'+esc(x.t)+' · '+esc(x.label)+'</div><div class="bx">'+esc(x.text)+'</div></div>').join('')+
-    '<button class="btn" onclick="copy(`'+esc(b.script).replace(/`/g,'').replace(/\n/g,' ')+'`)">📋 Copy full script</button></div>'+
-    '<div class="sec-t">📝 Caption</div><div class="card"><div class="cap">'+esc(b.caption)+'</div><button class="btn ghost" onclick="copy(`'+esc(b.caption).replace(/`/g,'')+'`)">📋 Copy caption</button></div>'+
-    '<div class="sec-t">#️⃣ Hashtags</div><div class="card"><div class="tags">'+esc(b.hashtags)+'</div><button class="btn ghost" onclick="copy(`'+esc(b.hashtags)+'`)">📋 Copy hashtags</button></div>';
+
+function renderDesk() {
+  const b = briefs[cur];
+  if (!b) return;
+  const m = b.meta || {};
+  const beats = b.beats || [];
+  const sig = String(m.signal || "neutral").toLowerCase();
+  const sigCls = sig === "bullish" ? "pill-bull" : sig === "bearish" ? "pill-bear" : "pill-neut";
+
+  document.getElementById("desk").innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="tag-chain">${esc(m.symbol || "ASSET")}</span>
+      <span class="tag-chain">${esc(m.motive || "transfer")}</span>
+      <span class="tag-chain ${sigCls}">${esc(sig.toUpperCase())}${m.confidence ? ` · ${m.confidence}%` : ""}</span>
+    </div>
+
+    <section class="glass-panel desk-card">
+      <div class="desk-label"><span>01 · Hook (First 3 Seconds)</span><button type="button" class="btn ghost" style="padding:4px 10px;font-size:11px" id="cpHook">Copy Hook</button></div>
+      <div class="hook-text">${esc(b.hook)}</div>
+    </section>
+
+    <section class="glass-panel desk-card">
+      <div class="desk-label"><span>02 · 30-Second Teleprompter Script</span><button type="button" class="btn ghost" style="padding:4px 10px;font-size:11px" id="cpScript">Copy Script</button></div>
+      <div id="beatsWrap">${beats.map((x, idx) => `
+        <div class="beat" data-beat="${idx}">
+          <div class="beat-t">${esc(x.t || "")} · ${esc(x.label || "")}</div>
+          <div class="beat-x">${esc(x.text || "")}</div>
+        </div>`).join("")}</div>
+    </section>
+
+    <section class="glass-panel desk-card">
+      <div class="desk-label"><span>03 · Caption &amp; Tags</span><button type="button" class="btn ghost" style="padding:4px 10px;font-size:11px" id="cpCap">Copy Caption</button></div>
+      <div class="cap-text">${esc(cleanText(b.caption || ""))}</div>
+      <div class="tag-list" style="margin-top:10px">${esc(b.hashtags || "")}</div>
+    </section>`;
+
+  document.getElementById("cpHook").addEventListener("click", () => copyText(cleanText(b.hook || "")));
+  document.getElementById("cpScript").addEventListener("click", () => copyText(cleanText(b.script || "")));
+  document.getElementById("cpCap").addEventListener("click", () => copyText(`${cleanText(b.caption || "")}\n\n${b.hashtags || ""}`));
+
+  // Hydrate phone stage
+  document.getElementById("pSig").textContent = `${String(m.symbol || "ALERT").toUpperCase()} · ${sig.toUpperCase()}`;
+  document.getElementById("pSig").className = `tag-chain ${sigCls}`;
+  document.getElementById("pAmt").textContent = fmtAmt(m.usd_value);
+  document.getElementById("pHook").textContent = b.hook || "";
+  document.getElementById("pSub").textContent = beats[0]?.text || b.caption || "";
+  updatePlayUI(0);
 }
-async function load(){
-  try{
-    const r=await fetch(API+'/content/queue?limit=10');
-    if(!r.ok)throw 0;
-    const d=await r.json();
-    briefs=d.briefs||[];
-    // attach timestamps (whale_ts not in brief; use index order)
-    document.getElementById('dotTxt').textContent=briefs.length+' briefs';
-    renderQueue();renderBrief();
-  }catch(e){
-    document.getElementById('err').innerHTML='<div class="err">Could not load briefs. API offline.</div>';
-    document.getElementById('dotTxt').textContent='offline';
+
+function updatePlayUI(sec) {
+  const b = briefs[cur];
+  const beats = b?.beats || [];
+  document.getElementById("pTime").textContent = `00:${String(Math.floor(sec)).padStart(2, "0")} / 00:30`;
+  document.getElementById("pBar").style.width = `${Math.min(100, (sec / 30) * 100)}%`;
+
+  let activeIdx = sec < 3 ? 0 : sec < 20 ? Math.min(1, beats.length - 1) : Math.max(0, beats.length - 1);
+  document.querySelectorAll("#beatsWrap .beat").forEach((el, idx) => el.classList.toggle("is-active", idx === activeIdx));
+  if (beats[activeIdx]) {
+    document.getElementById("pBeatLbl").textContent = `${beats[activeIdx].t || ""} ${beats[activeIdx].label || ""}`.trim();
+    document.getElementById("pSub").textContent = beats[activeIdx].text || "";
+  }
+}
+
+function stopPlay() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  document.getElementById("playBtn").textContent = "Preview 30s Pacing";
+}
+
+document.getElementById("playBtn").addEventListener("click", () => {
+  if (playTimer) { stopPlay(); return; }
+  if (elapsed >= 30) elapsed = 0;
+  document.getElementById("playBtn").textContent = "Pause Preview";
+  playTimer = setInterval(() => {
+    elapsed += 0.2;
+    if (elapsed >= 30) { elapsed = 30; updatePlayUI(30); stopPlay(); return; }
+    updatePlayUI(elapsed);
+  }, 200);
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => { stopPlay(); elapsed = 0; updatePlayUI(0); });
+
+async function load() {
+  try {
+    const r = await fetch(`${API}/content/queue?limit=12`);
+    if (!r.ok) throw Error("HTTP " + r.status);
+    const d = await r.json();
+    briefs = dedupeBriefs(d.briefs || []);
+    document.getElementById("dot").className = "dot live";
+    document.getElementById("dotTxt").textContent = `${briefs.length} unique briefs`;
+    renderQueue();
+    renderDesk();
+  } catch (e) {
+    document.getElementById("dot").className = "dot off";
+    document.getElementById("dotTxt").textContent = "offline";
+    document.getElementById("desk").innerHTML = `<div class="err">Could not load creator queue (${esc(e.message)}).</div>`;
   }
 }
 load();

@@ -1,110 +1,321 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SONAR — History</title>
+<title>SONAR — Forensic Whale Archive</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23030912' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='16' cy='16' r='5' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🐋</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,510;14..32,590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/table-behaviors.css">
+<link rel="stylesheet" href="sonar-glass.css">
+<script src="sonar-theme.js" defer></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#08090a;--panel:#0f1011;--card:rgba(255,255,255,0.025);--card-hover:rgba(255,255,255,0.04);--t1:#f7f8f8;--t2:#d0d6e0;--t3:#8a8f98;--t4:#62666d;--a:#7170ff;--a-bg:#5e6ad2;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--border:rgba(255,255,255,0.08);--border-sub:rgba(255,255,255,0.04);--r:8px;--r-sm:6px}
-html{font-size:16px}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t2);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
-.con{max-width:960px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:50;background:rgba(8,9,13,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border-sub)}
-.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:960px;margin:0 auto}
-.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:590;color:var(--t1);letter-spacing:-.3px}
-.logo i{font-size:22px;font-style:normal}
-.nav-links{display:flex;gap:16px;align-items:center}
-.nav-links a{font-size:13px;color:var(--t3);text-decoration:none;transition:color .2s}
-.nav-links a:hover{color:var(--t2)}
-.hero{padding:48px 0 24px;text-align:center}
-.hero h1{font-size:clamp(24px,5vw,40px);font-weight:510;color:var(--t1);letter-spacing:-1px;margin-bottom:8px}
-.hero p{font-size:14px;color:var(--t3);max-width:480px;margin:0 auto}
-.filters{background:var(--card);border:1px solid var(--border-sub);border-radius:var(--r);padding:16px;margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-.field{display:flex;flex-direction:column;gap:4px}
-.field label{font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px}
-.field input,.field select{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 10px;color:var(--t2);font-size:13px;font-family:inherit;outline:none}
-.field input:focus,.field select:focus{border-color:var(--a)}
-.btn{background:var(--a);color:#fff;border:none;border-radius:var(--r-sm);padding:8px 18px;font-size:13px;font-weight:510;cursor:pointer;font-family:inherit;transition:opacity .2s}
-.btn:hover{opacity:.85}
-.tbl{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px}
-.tbl th{text-align:left;font-size:10px;font-weight:590;color:var(--t4);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border-sub)}
-.tbl td{padding:8px 12px;color:var(--t2);border-bottom:1px solid var(--border-sub)}
-.tbl td.mono{font-family:JetBrains Mono,monospace}
-.sgl{display:inline-block;width:8px;height:8px;border-radius:50%}
-.sgl.b{background:var(--green)}.sgl.r{background:var(--red)}.sgl.n{background:var(--amber)}
-.tag-chain{font-size:11px;font-weight:510;padding:2px 8px;border-radius:4px}
-.tag-btc{background:rgba(247,147,26,0.12);color:#f7931a}.tag-eth{background:rgba(98,126,234,0.12);color:#627eea}
-.score-bar{width:40px;height:4px;background:var(--border-sub);border-radius:2px;display:inline-block;vertical-align:middle}
-.score-fill{height:100%;border-radius:2px}
-.pad{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;padding:0 4px}
-.pad button{background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 16px;color:var(--t2);font-size:13px;cursor:pointer;font-family:inherit}
-.pad button:disabled{opacity:.3;cursor:default}
-.pad span{font-size:13px;color:var(--t3);font-family:JetBrains Mono,monospace}
-.none{text-align:center;padding:60px 0;color:var(--t3)}
-.none .e{font-size:52px;display:block;margin-bottom:12px}
-.none p{font-size:14px;max-width:340px;margin:0 auto}
-.err{text-align:center;padding:48px 0;color:var(--red);font-size:14px}
-footer{border-top:1px solid var(--border-sub);padding:32px 0 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--t4)}
-footer a{color:var(--t3);font-weight:510;text-decoration:none;transition:color .2s}footer a:hover{color:var(--t2)}
-.ft-mono{font-family:JetBrains Mono,monospace;font-size:12px}
-@media(max-width:640px){.con{padding:0 16px}.hdr{padding:12px 16px}.filters{flex-direction:column}.tbl{font-size:11px}}
+.filters { padding: 16px; margin-bottom: 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--t4); text-transform: uppercase; letter-spacing: 0.08em; }
+.field input, .field select {
+  background: var(--glass-bg-well); border: 1px solid var(--glass-rim); border-radius: var(--r-sm);
+  padding: 8px 11px; color: var(--t1); font-size: 13px; font-family: inherit; outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.filters-spacer { flex: 1; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.tb-frame { background: var(--tb-surface); border: 1px solid var(--glass-rim); border-radius: 14px; overflow: hidden; box-shadow: var(--glass-shadow); }
+.tb-scroll { overflow-x: auto; max-height: 620px; background: var(--tb-surface); }
+.tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: var(--t2); background: var(--tb-surface); }
+.tb thead { position: sticky; top: 0; z-index: 4; }
+.tb thead th { background: var(--tb-head-fill); border-bottom: 1px solid var(--glass-rim); padding: 10px 12px; color: var(--t3); font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; }
+.tb tbody tr.data-row { cursor: pointer; background: var(--tb-surface); transition: background 140ms var(--ease-glass); }
+.tb tbody tr.data-row td { background: var(--tb-surface); color: var(--t2); }
+.tb tbody tr.data-row:hover, .tb tbody tr.data-row:hover td { background: var(--tb-hover); }
+.tb tbody td { padding: 10px 12px; border-bottom: 1px solid var(--tb-line); vertical-align: middle; }
+.tb-num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.tb-sorter { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: inherit; }
+.tb-sorter:hover { color: var(--t1); }
+.tb-arrow { width: 12px; height: 12px; opacity: 0.35; transition: transform 200ms var(--ease-glass), opacity 160ms; }
+th[aria-sort] .tb-arrow { opacity: 1; color: var(--accent); }
+th[aria-sort="descending"] .tb-arrow { transform: rotate(180deg); }
+.tb-row-expand { background: transparent; border: 1px solid var(--glass-rim); color: var(--t3); border-radius: 6px; width: 24px; height: 24px; display: inline-grid; place-items: center; cursor: pointer; font-size: 11px; transition: transform 200ms var(--ease-glass), color 150ms; }
+.tb-row-expand[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); border-color: var(--glass-rim-strong); }
+tr.tb-detail td { background: var(--glass-bg-well); padding: 14px 18px; border-bottom: 1px solid var(--glass-rim); }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr); gap: 16px; align-items: start; }
+.detail-hl { font-size: 13.5px; color: var(--t1); font-weight: 600; margin-bottom: 5px; }
+.detail-why { font-size: 12.5px; color: var(--t3); line-height: 1.55; }
+.detail-kv { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
+.detail-kv div { display: flex; justify-content: space-between; gap: 8px; }
+.detail-kv span:first-child { color: var(--t4); }
+.score-pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
+.score-bar { width: 42px; height: 5px; border-radius: 2px; background: rgba(148,197,224,0.14); overflow: hidden; }
+.score-fill { height: 100%; border-radius: 2px; }
+.sig-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+.sig-dot.b { background: var(--green); } .sig-dot.r { background: var(--red); } .sig-dot.n { background: var(--amber); }
+.hl-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t1); }
+.pad { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--t3); }
+@media (max-width: 780px) {
+  .filters { flex-direction: column; align-items: stretch; }
+  .detail-grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
-<header><div class="hdr"><span class="logo"><i>🐋</i> SONAR</span><div class="nav-links"><a href="index.html">Live Feed</a><a href="stats.html">Stats</a><a href="history.html" style="color:var(--t1)">History</a><a href="monitor.html">Monitor</a><a href="content.html">Studio</a></div></div></header>
-<div class="con">
-<section class="hero"><h1>Whale History</h1><p>Searchable archive of all detected whale movements. Filter by chain, symbol, signal, or minimum USD value.</p></section>
-<div class="filters">
-  <div class="field"><label>Chain</label><select id="f-chain"><option value="">All</option><option value="btc">BTC</option><option value="eth">ETH</option><option value="solana">SOL</option><option value="tron">TRON</option><option value="bsc">BSC</option><option value="base">Base</option></select></div>
-  <div class="field"><label>Symbol</label><input id="f-symbol" type="text" placeholder="BTC, ETH, USDT..." style="width:90px"></div>
-  <div class="field"><label>Signal</label><select id="f-signal"><option value="">All</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option><option value="neutral">Neutral</option></select></div>
-  <div class="field"><label>Min USD</label><input id="f-minusd" type="number" placeholder="5000000" style="width:110px"></div>
-  <button class="btn" id="f-apply">Apply</button>
-</div>
-<table class="tbl"><thead><tr><th>Date</th><th>Chain</th><th>Symbol</th><th>Amount</th><th>USD Value</th><th>Type</th><th>Signal</th><th>Score</th><th>Headline</th></tr></thead><tbody id="hist-body"></tbody></table>
-<div class="pad"><button id="prev-btn" disabled>← Prev</button><span id="page-info">Page 1</span><button id="next-btn" disabled>Next →</button></div>
-<footer><div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="monitor.html">Monitor</a> &nbsp;·&nbsp; <a href="https://github.com/Saman-ghorayshi/whalesignal" target="_blank" rel="noopener">GitHub</a></div><div class="ft-mono">SONAR History</div></footer>
-</div>
-<script>
-const API=window.SONAR_API;
-let page=1,limit=20,total=0;
-function fmt(n){if(n==null)return'—';if(Math.abs(n)>=1e9)return'$'+(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return'$'+(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n}
-function ago(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} 
-function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
-function sigDot(s){const v=(s||'').toLowerCase();return v==='bullish'?'b':v==='bearish'?'r':'n'}
-function sigLabel(s){return s?(s.charAt(0).toUpperCase()+s.slice(1)):'—'}
-async function fetchHistory(){
-  const p=new URLSearchParams();p.set('page',page);p.set('limit',limit);
-  const c=document.getElementById('f-chain').value;if(c)p.set('chain',c);
-  const s=document.getElementById('f-symbol').value;if(s)p.set('symbol',s);
-  const sg=document.getElementById('f-signal').value;if(sg)p.set('signal',sg);
-  const mu=document.getElementById('f-minusd').value;if(mu)p.set('min_usd',mu);
-  try{
-    const r=await fetch(`${API}/history?${p}`);
-    if(!r.ok)throw Error('http '+r.status);
-    const data=await r.json();
-    total=data.total||0;
-    const body=document.getElementById('hist-body');
-    if(!data.alerts||!data.alerts.length){body.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--t3);padding:40px 0">No whale events found. Try adjusting filters.</td></tr>';return;}
-    body.innerHTML=data.alerts.map(a=>{
-      const chain=(a.chain||'').toLowerCase();const tagCls='tag-'+chain;
-      const sCls=sigDot(a.signal);
-      const scorePct=Math.round((a.interesting_score||0)*100/100);
-      const scoreColor=scorePct>=70?'var(--green)':scorePct>=50?'var(--amber)':'var(--t4)';
-      const txType=a.tx_type?a.tx_type.replace(/_/g,' '):'—';
-      return '<tr><td>'+ago(a.detected_at)+'</td><td><span class="tag-chain '+tagCls+'">'+(a.chain||'?')+'</span></td><td>'+esc(a.symbol)+'</td><td class="mono">'+(a.amount?Number(a.amount).toLocaleString(undefined,{maximumFractionDigits:2}):'—')+'</td><td class="mono">'+fmt(a.usd_value)+'</td><td>'+esc(txType)+'</td><td><span class="sgl '+sCls+'"></span> '+sigLabel(a.signal)+'</td><td class="mono"><div class="score-bar"><div class="score-fill" style="width:'+scorePct+'%;background:'+scoreColor+'"></div></div> '+scorePct+'</td><td>'+esc(a.headline||'—')+'</td></tr>';
-    }).join('');
-    document.getElementById('page-info').textContent=`Page ${page} — ${data.alerts.length} results`;
-    document.getElementById('prev-btn').disabled=page<=1;
-    document.getElementById('next-btn').disabled=data.alerts.length<limit;
-  }catch(e){document.getElementById('hist-body').innerHTML='<tr><td colspan="9" class="err">Failed to load history: '+esc(e.message)+'</td></tr>';}
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo"><span class="logo-mark" aria-hidden="true"></span>SONAR</a>
+    <nav class="nav" aria-label="Portal sections">
+      <a href="index.html">Live Feed</a>
+      <a href="stats.html">Stats</a>
+      <a href="history.html" class="active">History</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="monitor.html">Monitor</a>
+      <a href="content.html">Studio</a>
+    </nav>
+    <div class="hdr-r"><span class="dot live" id="dot"></span><span id="dotTxt">loading</span></div>
+  </div>
+</header>
+
+<main class="con-wide">
+  <section class="art-hero" style="padding:28px 34px">
+    <img src="assets/stats-bathymetry.svg" alt="" class="art-hero-bg" aria-hidden="true">
+    <div class="art-hero-inner">
+      <div class="hero-kicker">Forensic Ledger · Table-Behaviors Runtime</div>
+      <h1 class="display-serif">Whale <em>Archive</em> &amp; Filter Desk</h1>
+      <p class="hero-lead">Sortable, expandable ledger with sticky opaque headers, tabular alignment, and automatic KV-snapshot continuity whenever D1 daily quotas pause.</p>
+    </div>
+  </section>
+
+  <div class="notice" id="modeNotice"></div>
+
+  <div class="filters">
+    <div class="field"><label for="f-chain">Chain</label><select id="f-chain"><option value="">All Chains</option><option value="btc">BTC</option><option value="eth">ETH</option><option value="solana">SOL</option><option value="tron">TRON</option><option value="bsc">BSC</option><option value="base">Base</option></select></div>
+    <div class="field"><label for="f-symbol">Symbol</label><input id="f-symbol" type="text" placeholder="BTC, USDC..." style="width:130px"></div>
+    <div class="field"><label for="f-signal">Signal</label><select id="f-signal"><option value="">All Signals</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option><option value="neutral">Neutral</option></select></div>
+    <div class="field"><label for="f-minusd">Min USD</label><input id="f-minusd" type="number" placeholder="1000000" style="width:135px"></div>
+    <button class="btn" id="f-apply" type="button">Apply Filter</button>
+    <span class="filters-spacer"></span>
+    <div class="seg-group" id="densityGroup" role="group" aria-label="Row density">
+      <button type="button" class="seg-btn" data-d="compact">Compact</button>
+      <button type="button" class="seg-btn active" data-d="default">Default</button>
+      <button type="button" class="seg-btn" data-d="comfortable">Roomy</button>
+    </div>
+  </div>
+
+  <div class="tb-frame">
+    <div class="tb-scroll" id="tbScroll">
+      <table class="tb" id="histTable">
+        <thead>
+          <tr>
+            <th style="width:42px"><span class="sr-only">Expand</span></th>
+            <th data-sort="detected_at"><button class="tb-sorter" type="button">Time <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
+            <th data-sort="chain"><button class="tb-sorter" type="button">Chain <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
+            <th>Symbol</th>
+            <th class="tb-num" data-sort="usd_value"><button class="tb-sorter" type="button">USD Value <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
+            <th>Type</th>
+            <th>Signal</th>
+            <th class="tb-num" data-sort="score"><button class="tb-sorter" type="button">Score <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
+            <th>Headline</th>
+          </tr>
+        </thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pad">
+    <button class="btn ghost" id="prev-btn" type="button" disabled>← Prev</button>
+    <span id="page-info">Loading archive…</span>
+    <button class="btn ghost" id="next-btn" type="button" disabled>Next →</button>
+  </div>
+
+  <footer>
+    <div><a href="index.html">Live Feed</a> &nbsp;·&nbsp; <a href="stats.html">Stats</a> &nbsp;·&nbsp; <a href="wallet.html">Wallet</a> &nbsp;·&nbsp; <a href="monitor.html">Monitor</a></div>
+    <div class="mono">SONAR Forensic Archive · table-behaviors</div>
+  </footer>
+</main>
+
+<script type="module">
+import { stuck, glide } from "./lib/table-behaviors.js";
+
+const API = window.SONAR_API;
+let page = 1, limit = 20;
+let rowsData = [];
+let sortState = { key: "detected_at", dir: "desc" };
+const expandedIds = new Set();
+
+const fmt = (n) => {
+  if (n == null) return "—";
+  if (Math.abs(n) >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (Math.abs(n) >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (Math.abs(n) >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  return "$" + Math.round(n);
+};
+const fmtDate = (ts) => ts ? new Date(ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const shortAddr = (a) => !a ? "—" : a.length <= 12 ? a : `${a.slice(0, 6)}…${a.slice(-4)}`;
+const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+
+const table = document.getElementById("histTable");
+stuck(document.getElementById("tbScroll"));
+
+function applyFilters(list) {
+  const c = document.getElementById("f-chain").value.toLowerCase();
+  const s = document.getElementById("f-symbol").value.trim().toUpperCase();
+  const sg = document.getElementById("f-signal").value.toLowerCase();
+  const mu = Number(document.getElementById("f-minusd").value || 0);
+  return list.filter((a) => {
+    if (c && String(a.chain || "").toLowerCase() !== c) return false;
+    if (s && !String(a.symbol || "").toUpperCase().includes(s)) return false;
+    if (sg && String(a.signal || "neutral").toLowerCase() !== sg) return false;
+    if (mu > 0 && Number(a.usd_value || 0) < mu) return false;
+    return true;
+  });
 }
-document.getElementById('f-apply').addEventListener('click',()=>{page=1;fetchHistory();});
-document.getElementById('prev-btn').addEventListener('click',()=>{if(page>1){page--;fetchHistory();}});
-document.getElementById('next-btn').addEventListener('click',()=>{page++;fetchHistory();});
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fetchHistory);else fetchHistory();
+
+function getSorted(list) {
+  const k = sortState.key, mul = sortState.dir === "asc" ? 1 : -1;
+  return [...list].sort((a, b) => {
+    const va = k === "score" ? (a.interesting_score ?? Math.round((a.confidence || 0) * 100)) : a[k];
+    const vb = k === "score" ? (b.interesting_score ?? Math.round((b.confidence || 0) * 100)) : b[k];
+    if (typeof va === "number" || typeof vb === "number") return ((Number(va) || 0) - (Number(vb) || 0)) * mul;
+    return String(va || "").localeCompare(String(vb || "")) * mul;
+  });
+}
+
+function renderTable(animate = false) {
+  const body = document.getElementById("hist-body");
+  const density = document.querySelector("#densityGroup .seg-btn.active")?.dataset.d || "default";
+  const padY = density === "compact" ? "6px" : density === "comfortable" ? "15px" : "10px";
+
+  const filtered = getSorted(applyFilters(rowsData));
+  const mutate = () => {
+    if (!filtered.length) {
+      body.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--t3)">No whale events match the active filters. Try clearing Min USD or Symbol.</td></tr>`;
+      return;
+    }
+    body.innerHTML = filtered.map((a, idx) => {
+      const id = String(a.id || idx);
+      const isOpen = expandedIds.has(id);
+      const sig = String(a.signal || "neutral").toLowerCase();
+      const sCls = sig === "bullish" ? "b" : sig === "bearish" ? "r" : "n";
+      const score = Math.max(0, Math.min(100, Math.round(a.interesting_score ?? ((a.confidence || 0.5) * 100))));
+      const sCol = score >= 70 ? "var(--green)" : score >= 50 ? "var(--amber)" : "var(--accent)";
+      const chain = String(a.chain || "eth").toUpperCase();
+      const addr = a.whale || a.to || "";
+      const walletUrl = `wallet.html?addr=${encodeURIComponent(addr)}&chain=${encodeURIComponent(chain.toLowerCase())}`;
+      const txType = (a.tx_type || "transfer").replace(/_/g, " ");
+      return `
+        <tr class="data-row" data-key="${esc(id)}" data-id="${esc(id)}">
+          <td style="padding-block:${padY}"><button type="button" class="tb-row-expand" aria-expanded="${isOpen}" aria-label="Toggle row details" data-exp="${esc(id)}">▸</button></td>
+          <td style="padding-block:${padY};white-space:nowrap">${fmtDate(a.detected_at)}</td>
+          <td style="padding-block:${padY}"><span class="tag-chain">${esc(chain)}</span></td>
+          <td style="padding-block:${padY};font-family:var(--mono);font-weight:600;color:var(--t1)">${esc(a.symbol)}</td>
+          <td class="tb-num" style="padding-block:${padY};color:var(--t1);font-weight:600">${fmt(a.usd_value)}</td>
+          <td style="padding-block:${padY};white-space:nowrap">${esc(txType)}</td>
+          <td style="padding-block:${padY};white-space:nowrap"><span class="sig-dot ${sCls}"></span>${esc(sig)}</td>
+          <td class="tb-num" style="padding-block:${padY}"><span class="score-pill"><span class="score-bar"><span class="score-fill" style="width:${score}%;background:${sCol}"></span></span>${score}</span></td>
+          <td class="hl-cell" style="padding-block:${padY}">${esc(a.headline || "Large on-chain transfer")}</td>
+        </tr>
+        <tr class="tb-detail" ${isOpen ? "" : "hidden"}>
+          <td colspan="9">
+            <div class="detail-grid">
+              <div>
+                <div class="detail-hl">${esc(a.headline || "Large transfer detected")}</div>
+                <div class="detail-why">${esc(a.interpretation || "No extended LLM commentary attached to this snapshot.")}</div>
+              </div>
+              <div class="detail-kv">
+                <div><span>From</span><span>${esc(shortAddr(a.whale))}</span></div>
+                <div><span>To</span><span>${esc(shortAddr(a.to))}</span></div>
+                <div><span>Block</span><span>#${Number(a.block_number || 0).toLocaleString()}</span></div>
+                <div style="margin-top:6px"><a class="btn ghost" style="padding:5px 11px;font-size:11.5px" href="${walletUrl}">Inspect Money-Flow Graph →</a></div>
+              </div>
+            </div>
+          </td>
+        </tr>`;
+    }).join("");
+  };
+
+  if (animate) glide(table, mutate);
+  else mutate();
+
+  document.querySelectorAll("th[data-sort]").forEach((th) => {
+    if (th.dataset.sort === sortState.key) th.setAttribute("aria-sort", sortState.dir === "asc" ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+  });
+  document.getElementById("page-info").textContent = `Showing ${filtered.length} of ${rowsData.length} loaded rows`;
+}
+
+async function fetchHistory() {
+  const notice = document.getElementById("modeNotice");
+  const p = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const c = document.getElementById("f-chain").value; if (c) p.set("chain", c);
+  const s = document.getElementById("f-symbol").value; if (s) p.set("symbol", s);
+  const sg = document.getElementById("f-signal").value; if (sg) p.set("signal", sg);
+  const mu = document.getElementById("f-minusd").value; if (mu) p.set("min_usd", mu);
+
+  try {
+    const r = await fetch(`${API}/history?${p}`);
+    if (r.status === 503) {
+      // Graceful KV snapshot continuity during D1 daily write/read pause
+      const lr = await fetch(`${API}/latest?limit=50`);
+      const ld = await lr.json();
+      rowsData = ld.alerts || [];
+      notice.textContent = "KV Snapshot Active — Full historical D1 archive resumes automatically at 00:00 UTC. Filters & sorting work live across the cached snapshot.";
+      notice.classList.add("show");
+      document.getElementById("dot").className = "dot stale";
+      document.getElementById("dotTxt").textContent = "kv-snapshot";
+      document.getElementById("prev-btn").disabled = true;
+      document.getElementById("next-btn").disabled = true;
+      renderTable(false);
+      return;
+    }
+    if (!r.ok) throw Error("HTTP " + r.status);
+    const data = await r.json();
+    rowsData = data.alerts || [];
+    notice.classList.remove("show");
+    document.getElementById("dot").className = "dot live";
+    document.getElementById("dotTxt").textContent = "d1-live";
+    document.getElementById("prev-btn").disabled = page <= 1;
+    document.getElementById("next-btn").disabled = rowsData.length < limit;
+    renderTable(false);
+  } catch (e) {
+    document.getElementById("hist-body").innerHTML = `<tr><td colspan="9" class="err">Archive unreachable: ${esc(e.message)}</td></tr>`;
+    document.getElementById("dot").className = "dot off";
+    document.getElementById("dotTxt").textContent = "offline";
+  }
+}
+
+document.getElementById("hist-body").addEventListener("click", (ev) => {
+  const row = ev.target.closest("tr.data-row");
+  if (!row || ev.target.closest("a")) return;
+  const id = row.dataset.id;
+  if (expandedIds.has(id)) expandedIds.delete(id);
+  else expandedIds.add(id);
+  renderTable(false);
+});
+
+document.querySelectorAll("th[data-sort] .tb-sorter").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const key = btn.closest("th").dataset.sort;
+    if (sortState.key === key) sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+    else { sortState.key = key; sortState.dir = "desc"; }
+    renderTable(true);
+  });
+});
+
+document.getElementById("densityGroup").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".seg-btn");
+  if (!btn) return;
+  document.querySelectorAll("#densityGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  renderTable(false);
+});
+
+document.getElementById("f-apply").addEventListener("click", () => { page = 1; fetchHistory(); });
+document.getElementById("prev-btn").addEventListener("click", () => { if (page > 1) { page--; fetchHistory(); } });
+document.getElementById("next-btn").addEventListener("click", () => { page++; fetchHistory(); });
+
+fetchHistory();
 </script>
-</body></html>
+</body>
+</html>

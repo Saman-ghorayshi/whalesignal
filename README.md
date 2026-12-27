@@ -53,6 +53,7 @@ flowchart LR
 - **Deterministic Anti-Hallucination & Semantic Guards:** Every LLM response passes schema parsing, directional contradiction checks, evidence-count confidence caps, and numeric amount reconciliation against exact on-chain values.
 - **Multi-Chain Address Hygiene:** Exact BigInt wei/token conversion, TronGrid hex-to-Base58Check (`T...`) conversion, Solana case-sensitive ATA delta tracking, and validated exchange wallet labels ([wallet_labels/exchanges.json](wallet_labels/exchanges.json)).
 - **Risk-Guarded Paper-Trading Loop:** [trading_loop/](trading_loop/) runs dialectic bear/bull evaluation behind 8 deterministic risk guards (cumulative realized PnL reserve, exposure headroom clamping, non-positive size rejection, mandatory stop-loss, leverage bounds).
+- **Liquid Glass Deep-Sea Sonar Portal (`docs/`):** All 6 views (`index`, `stats`, `history`, `wallet`, `monitor`, `content`) share [docs/sonar-glass.css](docs/sonar-glass.css) + [docs/sonar-theme.js](docs/sonar-theme.js) — pelagic abyss dark / frost-day light themes, Hybrid frosted-glass cards with specular rims, floating glass tab bar, bioluminescent cyan telemetry, and automatic KV-cache fallback banners when D1 hits free-tier daily caps.
 
 ---
 
