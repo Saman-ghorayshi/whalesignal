@@ -20,6 +20,12 @@
   background: var(--glass-bg-well); border: 1px solid var(--glass-rim); border-radius: var(--r-sm);
   padding: 8px 11px; color: var(--t1); font-size: 13px; font-family: inherit; outline: none;
 }
+.field select option { background: #0b1c30; color: #ecfeff; }
+[data-theme="light"] .field input,
+[data-theme="light"] .field select {
+  background: #ffffff; color: #072030; border-color: rgba(14, 116, 144, 0.28);
+}
+[data-theme="light"] .field select option { background: #ffffff; color: #072030; }
 .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .filters-spacer { flex: 1; }
 
@@ -33,27 +39,71 @@
 .tb tbody tr.data-row td { background: var(--tb-surface); color: var(--t2); }
 .tb tbody tr.data-row:hover, .tb tbody tr.data-row:hover td { background: var(--tb-hover); }
 .tb tbody td { padding: 10px 12px; border-bottom: 1px solid var(--tb-line); vertical-align: middle; }
+.tb thead th.exp-col,
+.tb tbody td.exp-col {
+  width: 48px; min-width: 48px; max-width: 48px;
+  padding: 8px 6px !important; text-align: center;
+  overflow: visible !important; text-overflow: clip !important; white-space: nowrap;
+}
+[data-theme="light"] .tb tbody tr.data-row td { color: #16374b; border-bottom-color: rgba(14, 116, 144, 0.12); }
+[data-theme="light"] .tb thead th { color: #36596e; border-bottom-color: rgba(14, 116, 144, 0.22); }
 .tb-num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .tb-sorter { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: inherit; }
 .tb-sorter:hover { color: var(--t1); }
 .tb-arrow { width: 12px; height: 12px; opacity: 0.35; transition: transform 200ms var(--ease-glass), opacity 160ms; }
 th[aria-sort] .tb-arrow { opacity: 1; color: var(--accent); }
 th[aria-sort="descending"] .tb-arrow { transform: rotate(180deg); }
-.tb-row-expand { background: transparent; border: 1px solid var(--glass-rim); color: var(--t3); border-radius: 6px; width: 24px; height: 24px; display: inline-grid; place-items: center; cursor: pointer; font-size: 11px; transition: transform 200ms var(--ease-glass), color 150ms; }
-.tb-row-expand[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); border-color: var(--glass-rim-strong); }
-tr.tb-detail td { background: var(--glass-bg-well); padding: 14px 18px; border-bottom: 1px solid var(--glass-rim); }
-.detail-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr); gap: 16px; align-items: start; }
-.detail-hl { font-size: 13.5px; color: var(--t1); font-weight: 600; margin-bottom: 5px; }
-.detail-why { font-size: 12.5px; color: var(--t3); line-height: 1.55; }
-.detail-kv { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
-.detail-kv div { display: flex; justify-content: space-between; gap: 8px; }
-.detail-kv span:first-child { color: var(--t4); }
+.tb-row-expand {
+  background: var(--glass-bg-clear); border: 1px solid var(--glass-rim); color: var(--t2);
+  border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center;
+  cursor: pointer; font-size: 11px; line-height: 1; transition: transform 180ms var(--ease-glass), color 150ms, border-color 150ms;
+}
+.tb-row-expand:hover { border-color: var(--accent); color: var(--accent); }
+.tb-row-expand[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); border-color: var(--glass-rim-strong); background: var(--accent-soft); }
+tr.tb-detail td {
+  padding: 0 !important;
+  background: var(--tb-surface) !important;
+  border-bottom: 1px solid var(--glass-rim) !important;
+}
+.detail-drawer {
+  margin: 8px 14px 12px 14px;
+  padding: 16px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--glass-rim);
+  border-left: 3px solid var(--accent);
+  background: var(--glass-bg-raised);
+}
+[data-theme="light"] .detail-drawer {
+  background: #f4f9fc;
+  border-color: rgba(14, 116, 144, 0.22);
+  border-left-color: var(--accent);
+}
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) 265px; gap: 18px; align-items: start; }
+.detail-hl { font-size: 14px; color: var(--t1); font-weight: 600; margin-bottom: 6px; }
+.detail-why { font-size: 12.8px; color: var(--t2); line-height: 1.62; }
+.detail-meta-box {
+  background: var(--glass-bg-well);
+  border: 1px solid var(--glass-border-sub);
+  border-radius: 8px;
+  padding: 11px 13px;
+  display: flex; flex-direction: column; gap: 7px;
+  font-family: var(--mono); font-size: 11.5px;
+}
+[data-theme="light"] .detail-meta-box {
+  background: #ffffff;
+  border-color: rgba(14, 116, 144, 0.18);
+}
+.detail-meta-box .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.detail-meta-box .kv-row span:first-child { color: var(--t4); }
+.detail-meta-box .kv-row span:last-child { color: var(--t1); font-weight: 600; }
 .score-pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
-.score-bar { width: 42px; height: 5px; border-radius: 2px; background: rgba(148,197,224,0.14); overflow: hidden; }
+.score-bar { width: 42px; height: 5px; border-radius: 2px; background: rgba(148,197,224,0.16); overflow: hidden; }
+[data-theme="light"] .score-bar { background: rgba(14, 116, 144, 0.18); }
 .score-fill { height: 100%; border-radius: 2px; }
 .sig-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
 .sig-dot.b { background: var(--green); } .sig-dot.r { background: var(--red); } .sig-dot.n { background: var(--amber); }
 .hl-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t1); }
+[data-theme="light"] .hl-cell { color: #072030; }
 .pad { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--t3); }
 @media (max-width: 780px) {
   .filters { flex-direction: column; align-items: stretch; }
@@ -108,7 +158,7 @@ tr.tb-detail td { background: var(--glass-bg-well); padding: 14px 18px; border-b
       <table class="tb" id="histTable">
         <thead>
           <tr>
-            <th style="width:42px"><span class="sr-only">Expand</span></th>
+            <th class="exp-col"><span class="sr-only">Expand</span></th>
             <th data-sort="detected_at"><button class="tb-sorter" type="button">Time <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
             <th data-sort="chain"><button class="tb-sorter" type="button">Chain <svg class="tb-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8l4-4 4 4"/></svg></button></th>
             <th>Symbol</th>
@@ -207,7 +257,7 @@ function renderTable(animate = false) {
       const txType = (a.tx_type || "transfer").replace(/_/g, " ");
       return `
         <tr class="data-row" data-key="${esc(id)}" data-id="${esc(id)}">
-          <td style="padding-block:${padY}"><button type="button" class="tb-row-expand" aria-expanded="${isOpen}" aria-label="Toggle row details" data-exp="${esc(id)}">▸</button></td>
+          <td class="exp-col" style="padding-block:${padY}"><button type="button" class="tb-row-expand" aria-expanded="${isOpen}" aria-label="Toggle row details" data-exp="${esc(id)}">&#9656;</button></td>
           <td style="padding-block:${padY};white-space:nowrap">${fmtDate(a.detected_at)}</td>
           <td style="padding-block:${padY}"><span class="tag-chain">${esc(chain)}</span></td>
           <td style="padding-block:${padY};font-family:var(--mono);font-weight:600;color:var(--t1)">${esc(a.symbol)}</td>
@@ -219,16 +269,18 @@ function renderTable(animate = false) {
         </tr>
         <tr class="tb-detail" ${isOpen ? "" : "hidden"}>
           <td colspan="9">
-            <div class="detail-grid">
-              <div>
-                <div class="detail-hl">${esc(a.headline || "Large transfer detected")}</div>
-                <div class="detail-why">${esc(a.interpretation || "No extended LLM commentary attached to this snapshot.")}</div>
-              </div>
-              <div class="detail-kv">
-                <div><span>From</span><span>${esc(shortAddr(a.whale))}</span></div>
-                <div><span>To</span><span>${esc(shortAddr(a.to))}</span></div>
-                <div><span>Block</span><span>#${Number(a.block_number || 0).toLocaleString()}</span></div>
-                <div style="margin-top:6px"><a class="btn ghost" style="padding:5px 11px;font-size:11.5px" href="${walletUrl}">Inspect Money-Flow Graph →</a></div>
+            <div class="detail-drawer">
+              <div class="detail-grid">
+                <div>
+                  <div class="detail-hl">${esc(a.headline || "Large transfer detected")}</div>
+                  <div class="detail-why">${esc(a.interpretation || "No extended LLM commentary attached to this snapshot.")}</div>
+                </div>
+                <div class="detail-meta-box">
+                  <div class="kv-row"><span>From</span><span>${esc(shortAddr(a.whale))}</span></div>
+                  <div class="kv-row"><span>To</span><span>${esc(shortAddr(a.to))}</span></div>
+                  <div class="kv-row"><span>Block</span><span>#${Number(a.block_number || 0).toLocaleString()}</span></div>
+                  <a class="btn" style="width:100%;margin-top:4px;padding:7px 12px;font-size:11.5px" href="${walletUrl}">Inspect Money-Flow Graph →</a>
+                </div>
               </div>
             </div>
           </td>

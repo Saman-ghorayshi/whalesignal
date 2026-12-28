@@ -489,10 +489,65 @@ async function fetchWallet(){
     const chainTag = profile.chain ? `<span class="tag-chain">${esc(profile.chain.toUpperCase())}</span>` : '';
 
     const d1Safe = [profRes, patRes, graphRes].some(r => r && (r.reason === 'd1_safe_mode' || r.error === 'd1_safe_mode'));
+    let usedKvFallback = false;
 
-    let riskBadge = d1Safe
-      ? `<span class="badge badge-unknown">${ICONS.alert} Risk Pending (D1 Paused)</span>`
-      : `<span class="badge badge-risk-low">${ICONS.shield} Low Risk</span>`;
+    // Automatic KV snapshot continuity when D1 is paused or has no cached rows for this address
+    if (d1Safe || (!profRes.ok && !patRes.ok)) {
+      try {
+        const lr = await fetch(`${API}/latest?limit=50`).then(r => r.json());
+        const alerts = Array.isArray(lr) ? lr : (lr.alerts || []);
+        const hits = alerts.filter(a => normAddr(a.whale) === cleanAddr || normAddr(a.to) === cleanAddr);
+        if (hits.length) {
+          usedKvFallback = true;
+          let inflow = 0, outflow = 0;
+          const peers = new Map();
+          const fTxs = hits.map(a => {
+            const isOut = normAddr(a.whale) === cleanAddr;
+            const counterpart = isOut ? (a.to || '') : (a.whale || '');
+            const usd = Number(a.usd_value || 0);
+            if (isOut) outflow += usd; else inflow += usd;
+            const pk = normAddr(counterpart);
+            if (pk && pk !== cleanAddr) {
+              const prev = peers.get(pk) || { id: pk, vol: 0, dir: isOut ? 'out' : 'in', type: 'wallet' };
+              prev.vol += usd;
+              peers.set(pk, prev);
+            }
+            return {
+              detected_at: a.detected_at,
+              chain: a.chain || chain || 'eth',
+              direction: isOut ? 'out' : 'in',
+              counterpart,
+              amount: a.amount,
+              usd_value: usd,
+              tx_type: a.tx_type,
+              signal: a.signal,
+              headline: a.headline
+            };
+          });
+          profile.tx_count = fTxs.length;
+          profile.total_volume = inflow + outflow;
+          profile.recent_txs = fTxs;
+          profile.chain = profile.chain || (fTxs[0]?.chain || '');
+          patRes.metrics = { total_inflow_usd: inflow, total_outflow_usd: outflow, unique_counterparties: peers.size };
+          graphRes.nodes = [{ id: cleanAddr, is_root: true, label: shortAddr(cleanAddr) }].concat(
+            Array.from(peers.values()).map(p => ({ id: p.id, label: shortAddr(p.id), type: p.type }))
+          );
+          graphRes.links = Array.from(peers.values()).map(p => ({
+            source: p.dir === 'out' ? cleanAddr : p.id,
+            target: p.dir === 'out' ? p.id : cleanAddr,
+            usd_volume: p.vol
+          }));
+          graphRes.node_count = graphRes.nodes.length;
+          graphRes.link_count = graphRes.links.length;
+        }
+      } catch (_) {}
+    }
+
+    let riskBadge = usedKvFallback
+      ? `<span class="badge badge-risk-medium">${ICONS.alert} KV Snapshot Fallback</span>`
+      : d1Safe
+        ? `<span class="badge badge-unknown">${ICONS.alert} Risk Pending (D1 Paused)</span>`
+        : `<span class="badge badge-risk-low">${ICONS.shield} Low Risk</span>`;
     let scoreColor = 'var(--green)';
     if (patRes.deception_risk === 'high') {
       riskBadge = `<span class="badge badge-risk-high">${ICONS.alert} High Deception Risk</span>`;
@@ -516,10 +571,10 @@ async function fetchWallet(){
           ${typeBadge} ${repBadge} ${chainTag} ${riskBadge}
         </div>
         <div class="wcard-grid">
-          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${d1Safe && !profRes.ok ? '\u2014' : esc(profile.tx_count || 0)}</div></div>
-          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${d1Safe && !profRes.ok ? '\u2014' : esc(fmt(profile.total_volume))}</div></div>
-          <div class="wstat"><div class="wstat-l">Inflow</div><div class="wstat-v" style="color:var(--green)">${d1Safe && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_inflow_usd || 0))}</div></div>
-          <div class="wstat"><div class="wstat-l">Outflow</div><div class="wstat-v" style="color:var(--red)">${d1Safe && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_outflow_usd || 0))}</div></div>
+          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${d1Safe && !usedKvFallback && !profRes.ok ? '\u2014' : esc(profile.tx_count || 0)}</div></div>
+          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${d1Safe && !usedKvFallback && !profRes.ok ? '\u2014' : esc(fmt(profile.total_volume))}</div></div>
+          <div class="wstat"><div class="wstat-l">Inflow</div><div class="wstat-v" style="color:var(--green)">${d1Safe && !usedKvFallback && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_inflow_usd || 0))}</div></div>
+          <div class="wstat"><div class="wstat-l">Outflow</div><div class="wstat-v" style="color:var(--red)">${d1Safe && !usedKvFallback && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_outflow_usd || 0))}</div></div>
         </div>
       </div>
     `;
@@ -528,7 +583,9 @@ async function fetchWallet(){
       html += `
         <div class="notice show">
           ${ICONS.alert}
-          <span>Cloudflare D1 is currently in daily quota safe mode (resets 00:00 UTC). Cached live events are still available on the <a href="wallet.html" style="color:inherit;font-weight:600;text-decoration:underline">Explorer Directory</a>.</span>
+          <span>${usedKvFallback
+            ? 'Showing live KV snapshot transactions &amp; counterparties while Cloudflare D1 quota guard is active.'
+            : 'Cloudflare D1 is currently in daily quota safe mode (resets 00:00 UTC). Cached live events are still available on the <a href="wallet.html" style="color:inherit;font-weight:600;text-decoration:underline">Explorer Directory</a>.'}</span>
         </div>
       `;
     }

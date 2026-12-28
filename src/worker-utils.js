@@ -380,18 +380,24 @@ export function isD1LockedError(e) {
 }
 
 export async function noteD1Lock(env) {
+  const now = Date.now();
+  // Expire shortly after the next 00:00 UTC daily D1 quota reset (min 5m, max 6h).
+  const nextMidnight = new Date(now);
+  nextMidnight.setUTCHours(24, 2, 0, 0);
+  const ttlSec = Math.max(300, Math.min(6 * 3600, Math.ceil((nextMidnight.getTime() - now) / 1000)));
   try {
-    await env.KV.put("d1_safe_mode", String(Date.now()), { expirationTtl: 6 * 3600 });
+    await env.KV.put("d1_safe_mode", String(now), { expirationTtl: ttlSec });
   } catch {}
-  _d1SafeCache = { value: true, at: Date.now() };
-  console.warn("[d1] safe mode ENGAGED — quota/lock detected, D1 work paused 6h");
+  _d1SafeCache = { value: true, at: now };
+  console.warn(`[d1] safe mode ENGAGED — quota/lock detected, D1 work paused ${Math.round(ttlSec / 60)}m (until ~00:02 UTC)`);
 }
 
 export async function isD1SafeMode(env) {
   if (Date.now() - _d1SafeCache.at < D1_SAFE_CACHE_MS) return _d1SafeCache.value;
   try {
     const raw = await env.KV.get("d1_safe_mode");
-    const locked = !!raw && (Date.now() - parseInt(raw, 10)) < D1_SAFE_TTL_MS;
+    const ts = raw ? parseInt(raw, 10) : 0;
+    const locked = !!raw && ts > 0 && (Date.now() - ts) < D1_SAFE_TTL_MS;
     _d1SafeCache = { value: locked, at: Date.now() };
     return locked;
   } catch {
