@@ -1,16 +1,8 @@
 # WhaleSignal (SONAR)
 
-<p align="left">
-  <a href="https://saman-ghorayshi.github.io/whalesignal/"><img alt="Live Portal" src="https://img.shields.io/badge/portal-live-3fb97a"></a>
-  <img alt="Runtime" src="https://img.shields.io/badge/Cloudflare-8%20Workers%20%2B%20D1%20%2B%20KV%20%2B%20Queues-f38020">
-  <img alt="Chains" src="https://img.shields.io/badge/chains-BTC%20%C2%B7%20ETH%20%C2%B7%20SOL%20%C2%B7%20TRON%20%C2%B7%20BSC%20%C2%B7%20Base-2b6cb0">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-271%20Node%20%2B%2067%20Pytest-2ea44f">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-8b949e"></a>
-</p>
+Tracks large wallet transfers across **Bitcoin, Ethereum, Solana, TRON, BSC, and Base** with live market snapshots and alert delivery on Cloudflare Workers.
 
-Serverless multi-chain whale intelligence and adversarial paper-trading evaluation pipeline running on **Cloudflare Workers, D1, KV, and Queues** across **Bitcoin, Ethereum, Solana, TRON, BSC, and Base**.
-
-[Live Portal](https://saman-ghorayshi.github.io/whalesignal/) · [Live Stats](https://saman-ghorayshi.github.io/whalesignal/stats.html) · [Wallet Forensics](https://saman-ghorayshi.github.io/whalesignal/wallet.html) · [Monitor](https://saman-ghorayshi.github.io/whalesignal/monitor.html)
+[Live Portal](https://saman-ghorayshi.github.io/whalesignal/) · [Stats](https://saman-ghorayshi.github.io/whalesignal/stats.html) · [Wallet Forensics](https://saman-ghorayshi.github.io/whalesignal/wallet.html) · [Monitor](https://saman-ghorayshi.github.io/whalesignal/monitor.html)
 
 <p align="center">
   <img src="docs/assets/portal-preview.png" alt="WhaleSignal SONAR live portal" width="880">
@@ -64,10 +56,10 @@ flowchart LR
 ## Verification
 
 ```bash
-# Node unit & integration suites (21 files)
+# Node unit & integration suites
 node tests/run_tests.js
 
-# Python trading_loop risk & memory suites
+# Python trading_loop suites
 python -m pytest -q
 ```
 
