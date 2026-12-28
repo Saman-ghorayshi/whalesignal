@@ -12,6 +12,10 @@ Serverless multi-chain whale intelligence and adversarial paper-trading evaluati
 
 [Live Portal](https://saman-ghorayshi.github.io/whalesignal/) · [Live Stats](https://saman-ghorayshi.github.io/whalesignal/stats.html) · [Wallet Forensics](https://saman-ghorayshi.github.io/whalesignal/wallet.html) · [Monitor](https://saman-ghorayshi.github.io/whalesignal/monitor.html)
 
+<p align="center">
+  <img src="docs/assets/portal-preview.png" alt="WhaleSignal SONAR live portal" width="880">
+</p>
+
 ---
 
 ## Architecture
