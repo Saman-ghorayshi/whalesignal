@@ -323,9 +323,10 @@ function renderSymbolRace(animate = true) {
 function renderLeaderboard(b) {
   const badge = document.getElementById("lb-badge");
   const box = document.getElementById("lbContent");
-  if (!b || !b.total) {
-    badge.textContent = "awaiting matured calls";
-    box.innerHTML = `<div class="lb-empty"><strong>Evaluator Standing By</strong>Calls are scored automatically at 1h, 6h, and 24h horizons once directional alerts mature.</div>`;
+  if (!b || b.ok === false || !b.total) {
+    const warming = b && b.error === "not built yet";
+    badge.textContent = warming ? "warming up" : "awaiting matured calls";
+    box.innerHTML = `<div class="lb-empty"><strong>${warming ? "Leaderboard Warming Up" : "Evaluator Standing By"}</strong>${warming ? "Aggregating matured 1h, 6h, and 24h calls from the live D1 archive." : "Calls are scored automatically at 1h, 6h, and 24h horizons once directional alerts mature."}</div>`;
     return;
   }
   badge.textContent = `${b.total} scored calls`;

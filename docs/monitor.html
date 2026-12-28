@@ -127,7 +127,7 @@
     <section class="glass-panel diag-card">
       <h3>D1 Quota &amp; Safe-Mode Guard</h3>
       <div class="diag-row"><span>Safe Mode Status</span><strong id="dSafe">—</strong></div>
-      <div class="diag-row"><span>Read Optimization</span><strong style="color:var(--green)">7.27M → 252K/day (~28×)</strong></div>
+      <div class="diag-row"><span>Chains Healthy</span><strong id="dChains">—</strong></div>
       <div class="diag-row"><span>Tracked Whales</span><strong id="dWhales">—</strong></div>
       <div class="diag-row"><span>Cumulative Volume</span><strong id="dVol">—</strong></div>
     </section>
@@ -178,7 +178,7 @@ async function load() {
       const ageS = h.market_updated_at ? Math.max(0, Math.floor((Date.now() - h.market_updated_at) / 1000)) : null;
       document.getElementById("dAge").textContent = fmtAge(ageS);
       document.getElementById("d1Sub").textContent = safe ? "safe-mode (KV)" : "covering idx v013";
-      document.getElementById("nodeScanner").className = safe ? "t-node is-warn" : "t-node is-ok";
+      document.getElementById("nodeScanner").setAttribute("class", safe ? "t-node is-warn" : "t-node is-ok");
     }
 
     if (sRes.status === "fulfilled") {
@@ -189,18 +189,31 @@ async function load() {
 
     if (oRes.status === "fulfilled" && oRes.value?.data?.chains) {
       const chains = oRes.value.data.chains;
+      const activeHealthy = chains.filter((c) => c.status === "healthy" && Number(c.total_whales || 0) > 0).length;
+      const dChainsEl = document.getElementById("dChains");
+      if (dChainsEl) {
+        dChainsEl.textContent = `${activeHealthy} / ${chains.length} active healthy`;
+        dChainsEl.style.color = activeHealthy === chains.length ? "var(--green)" : "var(--amber)";
+      }
       document.getElementById("chainCountBadge").textContent = `${chains.length} chains monitored`;
       document.getElementById("chainGrid").innerHTML = chains.map((c) => {
+        const idxCount = Number(c.total_whales || 0);
         const isOk = c.status === "healthy";
-        const pillCls = isOk ? "pill-bull" : "pill-neut";
+        const isIdleZero = isOk && idxCount === 0;
+        const pillCls = isIdleZero ? "pill-neut" : (isOk ? "pill-bull" : "pill-neut");
+        const pillText = isIdleZero ? "IDLE · 0 IDX" : (c.status || "stale");
+        const rawBlk = Number(c.last_block || 0);
+        const isTsCursor = rawBlk > 1e12;
+        const blkLabel = isTsCursor ? "Cursor Sync" : "Last Block";
+        const blkVal = isTsCursor ? (new Date(rawBlk).toISOString().replace("T", " ").slice(11, 19) + " UTC") : ("#" + rawBlk.toLocaleString("en-US"));
         return `
           <article class="glass-panel ch-card">
             <div class="ch-top">
               <span class="ch-name">${esc(String(c.chain || "").toUpperCase())}</span>
-              <span class="ch-pill ${pillCls}">${esc(c.status || "stale")}</span>
+              <span class="ch-pill ${pillCls}">${esc(pillText)}</span>
             </div>
-            <div class="ch-kv"><span>Last Block</span><strong>#${Number(c.last_block || 0).toLocaleString("en-US")}</strong></div>
-            <div class="ch-kv"><span>Whales Indexed</span><strong>${Number(c.total_whales || 0).toLocaleString("en-US")}</strong></div>
+            <div class="ch-kv"><span>${blkLabel}</span><strong>${esc(blkVal)}</strong></div>
+            <div class="ch-kv"><span>Whales Indexed</span><strong>${idxCount.toLocaleString("en-US")}</strong></div>
             <div class="ch-kv"><span>Last Scan Age</span><strong>${fmtAge(c.last_scan_age_s)}</strong></div>
             <div class="ch-kv"><span>Errors</span><strong style="color:${c.errors ? 'var(--red)' : 'var(--green)'}">${Number(c.errors || 0)}</strong></div>
           </article>`;

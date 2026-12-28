@@ -311,6 +311,16 @@ function normAddr(a){
   const t = String(a || '').trim();
   return /^0x/i.test(t) ? t.toLowerCase() : t;
 }
+function isValidWalletAddr(addr){
+  const a = String(addr || '').trim();
+  if (!a) return false;
+  if (/^0x[0-9a-fA-F]{40}$/.test(a)) return true;
+  if (/^(1|3)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return true;
+  if (/^bc1[a-zA-Z0-9]{25,62}$/.test(a)) return true;
+  if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) return true;
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return true;
+  return false;
+}
 function walletHref(addr, chain){
   const qs = new URLSearchParams();
   qs.set('addr', normAddr(addr));
@@ -455,6 +465,21 @@ async function fetchWallet(){
   const chain = urlParams.get('chain') || '';
   const cleanAddr = normAddr(addr);
 
+  if (!isValidWalletAddr(cleanAddr)) {
+    document.getElementById('hero').innerHTML = renderSearchHero('', chain);
+    bindSearchForm();
+    document.getElementById('wallet-content').innerHTML = `
+      <div class="glass-panel" style="padding:28px;border:1px solid color-mix(in srgb,var(--red) 45%,transparent)">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--red);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Invalid Wallet Address</div>
+        <h2 style="margin:0 0 8px;font-size:20px;color:var(--t1)">Address format not recognized</h2>
+        <p style="margin:0 0 14px;color:var(--t2);font-size:13.5px">Expected a valid EVM (<code>0x</code> + 40 hex chars), Bitcoin (<code>1/3/bc1</code>), TRON (<code>T...</code>), or Solana Base58 address. Received:</p>
+        <div style="font-family:var(--mono);font-size:12px;padding:10px 12px;background:var(--glass-bg-well);border-radius:8px;color:var(--t1);overflow-wrap:anywhere;margin-bottom:18px">${esc(cleanAddr.slice(0, 120))}</div>
+        <a class="btn" href="wallet.html" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">${ICONS.arrowLeft} Back to Explorer Directory</a>
+      </div>
+    `;
+    return;
+  }
+
   document.getElementById('hero').innerHTML = `
     <div class="back-row">
       <a class="back-link" href="wallet.html">${ICONS.arrowLeft} Back to Explorer Directory</a>
@@ -543,11 +568,14 @@ async function fetchWallet(){
       } catch (_) {}
     }
 
+    const notIndexed = !profRes.ok && !patRes.ok && !usedKvFallback && !d1Safe;
     let riskBadge = usedKvFallback
       ? `<span class="badge badge-risk-medium">${ICONS.alert} KV Snapshot Fallback</span>`
       : d1Safe
         ? `<span class="badge badge-unknown">${ICONS.alert} Risk Pending (D1 Paused)</span>`
-        : `<span class="badge badge-risk-low">${ICONS.shield} Low Risk</span>`;
+        : notIndexed
+          ? `<span class="badge badge-unknown">${ICONS.alert} Not Indexed Yet</span>`
+          : `<span class="badge badge-risk-low">${ICONS.shield} Low Risk</span>`;
     let scoreColor = 'var(--green)';
     if (patRes.deception_risk === 'high') {
       riskBadge = `<span class="badge badge-risk-high">${ICONS.alert} High Deception Risk</span>`;
@@ -571,8 +599,8 @@ async function fetchWallet(){
           ${typeBadge} ${repBadge} ${chainTag} ${riskBadge}
         </div>
         <div class="wcard-grid">
-          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${d1Safe && !usedKvFallback && !profRes.ok ? '\u2014' : esc(profile.tx_count || 0)}</div></div>
-          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${d1Safe && !usedKvFallback && !profRes.ok ? '\u2014' : esc(fmt(profile.total_volume))}</div></div>
+          <div class="wstat"><div class="wstat-l">Transactions</div><div class="wstat-v">${(d1Safe || notIndexed) && !usedKvFallback && !profRes.ok ? '\u2014' : esc(profile.tx_count || 0)}</div></div>
+          <div class="wstat"><div class="wstat-l">Total Volume</div><div class="wstat-v">${(d1Safe || notIndexed) && !usedKvFallback && !profRes.ok ? '\u2014' : esc(fmt(profile.total_volume))}</div></div>
           <div class="wstat"><div class="wstat-l">Inflow</div><div class="wstat-v" style="color:var(--green)">${d1Safe && !usedKvFallback && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_inflow_usd || 0))}</div></div>
           <div class="wstat"><div class="wstat-l">Outflow</div><div class="wstat-v" style="color:var(--red)">${d1Safe && !usedKvFallback && !patRes.ok ? '\u2014' : esc(fmt(patRes.metrics?.total_outflow_usd || 0))}</div></div>
         </div>

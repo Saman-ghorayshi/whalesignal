@@ -26,7 +26,7 @@ const MOTIVE_TAKES = {
 const SIGNAL_LINES = {
   bullish: "My read: bullish.",
   bearish: "My read: bearish.",
-  neutral: "No strong signal here — but worth watching.",
+  neutral: "Large transfer logged — monitoring follow-through (no directional bias yet).",
 };
 
 /**
@@ -48,7 +48,9 @@ export function buildContentBrief(whale, analysis = null) {
   const confidence = analysis?.confidence != null ? Math.round(analysis.confidence * 100) : null;
 
   // ── Hook (first 3 seconds — stop the thumb) ──
-  const hook = `${usd} in ${sym} just moved. Here's why it matters.`;
+  const hook = signal === "neutral"
+    ? `${usd} in ${sym} moved — monitoring follow-through.`
+    : `${usd} in ${sym} just moved. Here's why it matters.`;
 
   // ── The take ──
   const take = MOTIVE_TAKES[motive] || MOTIVE_TAKES[whale.tx_type] ||

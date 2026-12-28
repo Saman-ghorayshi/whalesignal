@@ -190,6 +190,11 @@ function renderDesk() {
   const sig = String(m.signal || "neutral").toLowerCase();
   const sigCls = sig === "bullish" ? "pill-bull" : sig === "bearish" ? "pill-bear" : "pill-neut";
 
+  const isNeutralContradiction = sig === "neutral" && /Here's why it matters\./i.test(String(b.hook || ""));
+  const displayHook = isNeutralContradiction
+    ? `${fmtAmt(m.usd_value)} ${String(m.symbol || "ASSET").toUpperCase()} moved — monitoring follow-through (no directional bias yet).`
+    : (b.hook || "");
+  const fixNeutral = (t) => sig === "neutral" ? String(t || "").replace(/No strong signal here[^.]*\./gi, "Large transfer logged — monitoring follow-through (no directional bias yet).") : String(t || "");
   document.getElementById("desk").innerHTML = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
       <span class="tag-chain">${esc(m.symbol || "ASSET")}</span>
@@ -199,7 +204,7 @@ function renderDesk() {
 
     <section class="glass-panel desk-card">
       <div class="desk-label"><span>01 · Hook (First 3 Seconds)</span><button type="button" class="btn ghost" style="padding:4px 10px;font-size:11px" id="cpHook">Copy Hook</button></div>
-      <div class="hook-text">${esc(b.hook)}</div>
+      <div class="hook-text">${esc(displayHook)}</div>
     </section>
 
     <section class="glass-panel desk-card">
@@ -207,7 +212,7 @@ function renderDesk() {
       <div id="beatsWrap">${beats.map((x, idx) => `
         <div class="beat" data-beat="${idx}">
           <div class="beat-t">${esc(x.t || "")} · ${esc(x.label || "")}</div>
-          <div class="beat-x">${esc(x.text || "")}</div>
+          <div class="beat-x">${esc(fixNeutral(x.text || ""))}</div>
         </div>`).join("")}</div>
     </section>
 
@@ -225,7 +230,7 @@ function renderDesk() {
   document.getElementById("pSig").textContent = `${String(m.symbol || "ALERT").toUpperCase()} · ${sig.toUpperCase()}`;
   document.getElementById("pSig").className = `tag-chain ${sigCls}`;
   document.getElementById("pAmt").textContent = fmtAmt(m.usd_value);
-  document.getElementById("pHook").textContent = b.hook || "";
+  document.getElementById("pHook").textContent = displayHook;
   document.getElementById("pSub").textContent = beats[0]?.text || b.caption || "";
   updatePlayUI(0);
 }
@@ -240,7 +245,7 @@ function updatePlayUI(sec) {
   document.querySelectorAll("#beatsWrap .beat").forEach((el, idx) => el.classList.toggle("is-active", idx === activeIdx));
   if (beats[activeIdx]) {
     document.getElementById("pBeatLbl").textContent = `${beats[activeIdx].t || ""} ${beats[activeIdx].label || ""}`.trim();
-    document.getElementById("pSub").textContent = beats[activeIdx].text || "";
+    document.getElementById("pSub").textContent = fixNeutral(beats[activeIdx].text || "");
   }
 }
 
