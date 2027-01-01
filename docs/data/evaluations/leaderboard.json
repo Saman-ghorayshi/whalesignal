@@ -1,21 +1,21 @@
 {
-  "updated_at": 1798700879567,
-  "total": 70,
+  "updated_at": 1798787279782,
+  "total": 82,
   "by_horizon": {
     "1h": {
-      "n": 70,
-      "hits": 14,
-      "acc": 0.389
+      "n": 82,
+      "hits": 17,
+      "acc": 0.386
     },
     "6h": {
-      "n": 63,
-      "hits": 19,
-      "acc": 0.475
+      "n": 81,
+      "hits": 25,
+      "acc": 0.543
     },
     "24h": {
-      "n": 51,
-      "hits": 5,
-      "acc": 0.357
+      "n": 73,
+      "hits": 17,
+      "acc": 0.515
     }
   },
   "by_motive": {
@@ -25,14 +25,14 @@
       "acc": 0.529
     },
     "dry_powder": {
-      "n": 10,
-      "hits": 5,
-      "acc": 0.5
+      "n": 15,
+      "hits": 7,
+      "acc": 0.467
     },
     "distribution": {
-      "n": 45,
-      "hits": 16,
-      "acc": 0.356
+      "n": 68,
+      "hits": 31,
+      "acc": 0.456
     },
     "accumulation": {
       "n": 7,
@@ -40,26 +40,31 @@
       "acc": 0.571
     },
     "otc_deal": {
-      "n": 8,
-      "hits": 2,
-      "acc": 0.25
+      "n": 10,
+      "hits": 4,
+      "acc": 0.4
     },
     "capitulation": {
       "n": 2,
       "hits": 1,
       "acc": 0.5
     },
-    "rebalancing": {
-      "n": 1,
+    "profit_taking": {
+      "n": 2,
       "hits": 1,
+      "acc": 0.5
+    },
+    "rebalancing": {
+      "n": 2,
+      "hits": 2,
       "acc": 1
     }
   },
   "by_confidence": {
     "high": {
-      "n": 90,
-      "hits": 38,
-      "acc": 0.422
+      "n": 123,
+      "hits": 59,
+      "acc": 0.48
     },
     "mid": {
       "n": 0,
@@ -74,124 +79,124 @@
   },
   "recent": [
     {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "flat",
-      "ret": -1.22
-    },
-    {
-      "signal": "bullish",
-      "motive": "accumulation",
-      "o": "flat",
-      "ret": -1.45
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "flat",
-      "ret": -1.43
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": -1.07
-    },
-    {
-      "signal": "bearish",
-      "motive": "otc_deal",
-      "o": "flat",
-      "ret": -1.07
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "miss",
-      "ret": -1.82
-    },
-    {
-      "signal": "bullish",
-      "motive": "otc_deal",
-      "o": "miss",
-      "ret": -2.41
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": -1.08
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "flat",
-      "ret": -0.33
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.97
-    },
-    {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "flat",
-      "ret": 0.71
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.65
-    },
-    {
-      "signal": "bearish",
-      "motive": "distribution",
-      "o": "flat",
-      "ret": 0.96
-    },
-    {
-      "signal": "bullish",
-      "motive": "dry_powder",
-      "o": "flat",
-      "ret": 0.7
-    },
-    {
       "signal": "bearish",
       "motive": "distribution",
       "o": "miss",
-      "ret": 1.74
+      "ret": 4.42
     },
     {
       "signal": "bearish",
       "motive": "dry_powder",
       "o": "miss",
-      "ret": 3.09
+      "ret": 3.83
     },
     {
-      "signal": "bullish",
-      "motive": "cold_storage",
-      "o": "hit",
-      "ret": 6.33
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "miss",
+      "ret": 3.83
     },
     {
-      "signal": "bullish",
-      "motive": "accumulation",
-      "o": "hit",
-      "ret": 6.25
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "miss",
+      "ret": 3.14
+    },
+    {
+      "signal": "bearish",
+      "motive": "capitulation",
+      "o": "flat",
+      "ret": 0.88
     },
     {
       "signal": "bearish",
       "motive": "distribution",
       "o": "miss",
-      "ret": 6.66
+      "ret": 1.97
+    },
+    {
+      "signal": "bullish",
+      "motive": "rebalancing",
+      "o": "hit",
+      "ret": 2.13
     },
     {
       "signal": "bullish",
       "motive": "cold_storage",
+      "o": "flat",
+      "ret": 0.01
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -0.13
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
       "o": "hit",
-      "ret": 4.72
+      "ret": -3.01
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.59
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.49
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -4.05
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.32
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "hit",
+      "ret": -3.55
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.14
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.14
     }
   ]
 }
