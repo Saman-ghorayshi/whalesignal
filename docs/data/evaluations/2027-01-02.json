@@ -1,0 +1,202 @@
+{
+  "updated_at": 1798873679446,
+  "total": 91,
+  "by_horizon": {
+    "1h": {
+      "n": 91,
+      "hits": 22,
+      "acc": 0.449
+    },
+    "6h": {
+      "n": 86,
+      "hits": 26,
+      "acc": 0.553
+    },
+    "24h": {
+      "n": 82,
+      "hits": 23,
+      "acc": 0.59
+    }
+  },
+  "by_motive": {
+    "cold_storage": {
+      "n": 17,
+      "hits": 9,
+      "acc": 0.529
+    },
+    "dry_powder": {
+      "n": 15,
+      "hits": 7,
+      "acc": 0.467
+    },
+    "distribution": {
+      "n": 76,
+      "hits": 39,
+      "acc": 0.513
+    },
+    "accumulation": {
+      "n": 7,
+      "hits": 4,
+      "acc": 0.571
+    },
+    "otc_deal": {
+      "n": 13,
+      "hits": 7,
+      "acc": 0.538
+    },
+    "capitulation": {
+      "n": 2,
+      "hits": 1,
+      "acc": 0.5
+    },
+    "profit_taking": {
+      "n": 3,
+      "hits": 2,
+      "acc": 0.667
+    },
+    "rebalancing": {
+      "n": 2,
+      "hits": 2,
+      "acc": 1
+    }
+  },
+  "by_confidence": {
+    "high": {
+      "n": 135,
+      "hits": 71,
+      "acc": 0.526
+    },
+    "mid": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    },
+    "low": {
+      "n": 0,
+      "hits": 0,
+      "acc": null
+    }
+  },
+  "recent": [
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "hit",
+      "ret": -3.01
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.29
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.59
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.49
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -4.05
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.32
+    },
+    {
+      "signal": "bearish",
+      "motive": "dry_powder",
+      "o": "hit",
+      "ret": -3.55
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.14
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.14
+    },
+    {
+      "signal": "bearish",
+      "motive": "profit_taking",
+      "o": "hit",
+      "ret": -2.61
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -3.2
+    },
+    {
+      "signal": "bearish",
+      "motive": "otc_deal",
+      "o": "hit",
+      "ret": -2.8
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -2.16
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -0.18
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": -0.18
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "flat",
+      "ret": 1.17
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -4.08
+    },
+    {
+      "signal": "bearish",
+      "motive": "distribution",
+      "o": "hit",
+      "ret": -4.62
+    }
+  ]
+}
